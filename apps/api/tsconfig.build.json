@@ -10,6 +10,12 @@
     "outDir": "dist",
     "rootDir": "src"
   },
-  "include": ["src/**/*.ts"],
+  "//include": "Only the AppRouter type graph — keeps emitted .d.ts free of Express/Better-Auth/Nest-bootstrap types that aren't portably nameable (TS2883).",
+  "include": [
+    "src/trpc/**/*.ts",
+    "src/modules/**/*.ts",
+    "src/database/**/*.ts",
+    "src/config/**/*.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

@@ -1,14 +1,18 @@
-import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
-
 /**
- * Per-request tRPC context. Auth identity (userId / guestSessionId) is added in the
- * next step; gating then reads it here (docs/engineering/04).
+ * tRPC context types. Kept free of Express/Better-Auth types so the inferred AppRouter
+ * stays portably nameable for the client (declaration emit). The session is resolved in
+ * `createContext` (main.ts) and reduced to these plain fields. See docs/engineering/04.
  */
-export interface Context {
-  req: CreateExpressContextOptions["req"];
-  res: CreateExpressContextOptions["res"];
+
+/** The caller's identity, resolved from the Better Auth session cookie. */
+export interface SessionUser {
+  id: string;
+  email: string | null;
+  isAnonymous: boolean;
 }
 
-export function createContext(opts: CreateExpressContextOptions): Context {
-  return { req: opts.req, res: opts.res };
+export interface Context {
+  userId: string | null;
+  isAnonymous: boolean;
+  user: SessionUser | null;
 }

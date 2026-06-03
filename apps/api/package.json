@@ -22,13 +22,15 @@
     "@nimantran/contracts": "workspace:*",
     "@nimantran/db": "workspace:*",
     "@trpc/server": "11.17.0",
-    "drizzle-orm": "0.45.2",
+    "better-auth": "1.6.13",
+    "express": "5.2.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "zod": "4.4.3"
   },
   "devDependencies": {
     "@nimantran/config": "workspace:*",
+    "@types/express": "5.0.6",
     "@types/node": "22.19.19",
     "ts-node": "10.9.2"
   }

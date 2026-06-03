@@ -8,6 +8,7 @@
     "emitDecoratorMetadata": true,
     "useDefineForClassFields": false,
     "types": ["node"],
+    "declaration": false,
     "noEmit": true
   },
   "ts-node": {
