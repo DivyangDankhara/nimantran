@@ -1,6 +1,6 @@
 import { createProjectsRouter } from "../modules/projects/projects.router";
 import type { ProjectsService } from "../modules/projects/projects.service";
-import { router } from "./trpc";
+import { publicProcedure, router } from "./trpc";
 
 /** Services the root router needs, resolved from the Nest container at bootstrap. */
 export interface AppRouterDeps {
@@ -9,6 +9,8 @@ export interface AppRouterDeps {
 
 export function createAppRouter(deps: AppRouterDeps) {
   return router({
+    /** Current session (null when not signed in / no guest session). For the client UI. */
+    me: publicProcedure.query(({ ctx }) => ctx.user),
     projects: createProjectsRouter(deps.projects),
   });
 }
@@ -16,5 +18,5 @@ export function createAppRouter(deps: AppRouterDeps) {
 /** The contract the web client imports type-only (`@nimantran/api/trpc`). */
 export type AppRouter = ReturnType<typeof createAppRouter>;
 
-// Re-exported so the client can name the tRPC context type (portability; avoids TS2883).
-export type { Context } from "./context";
+// Re-exported so the client can name these types (portability; avoids TS2883).
+export type { Context, SessionUser } from "./context";

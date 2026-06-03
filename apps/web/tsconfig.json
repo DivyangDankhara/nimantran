@@ -6,6 +6,7 @@
     "jsxImportSource": "react",
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "declaration": false,
     "noEmit": true,
     "allowJs": true,
     "incremental": true,

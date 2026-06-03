@@ -1,6 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { desc } from "drizzle-orm";
-import { schema, type Database, type NewProject, type Project } from "@nimantran/db";
+import { desc, schema, type Database, type NewProject, type Project } from "@nimantran/db";
 import { DATABASE } from "../../database/database.module";
 
 /** All Drizzle access for projects lives here (docs/engineering/05). */

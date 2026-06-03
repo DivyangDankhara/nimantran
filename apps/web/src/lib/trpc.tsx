@@ -15,7 +15,16 @@ export function TRPCReactProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
   const [trpcClient] = useState(() =>
     createTRPCClient<AppRouter>({
-      links: [httpBatchLink({ url: `${apiUrl}/trpc` })],
+      links: [
+        httpBatchLink({
+          url: `${apiUrl}/trpc`,
+          // Send the Better Auth session cookie cross-origin (web :3000 → api :3001).
+          // Cast bridges the tRPC fetch-options type to DOM RequestInit (signal null vs undefined).
+          fetch(url, options) {
+            return fetch(url, { ...options, credentials: "include" } as RequestInit);
+          },
+        }),
+      ],
     }),
   );
 
