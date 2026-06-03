@@ -1,0 +1,35 @@
+{
+  "name": "@nimantran/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nimantran/api": "workspace:*",
+    "@nimantran/contracts": "workspace:*",
+    "@nimantran/manifest": "workspace:*",
+    "@nimantran/ui": "workspace:*",
+    "@tanstack/react-query": "5.101.0",
+    "@trpc/client": "11.17.0",
+    "@trpc/server": "11.17.0",
+    "@trpc/tanstack-react-query": "11.17.0",
+    "next": "16.2.7",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@nimantran/config": "workspace:*",
+    "@types/react": "19.2.16",
+    "@types/react-dom": "19.2.3",
+    "autoprefixer": "10.5.0",
+    "postcss": "8.5.15",
+    "tailwindcss": "3.4.19"
+  }
+}

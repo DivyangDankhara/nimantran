@@ -1,0 +1,25 @@
+{
+  "extends": "@nimantran/config/tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "useDefineForClassFields": false,
+    "types": ["node"],
+    "noEmit": true
+  },
+  "ts-node": {
+    "transpileOnly": true,
+    "ignore": ["node_modules/(?!@nimantran/)"],
+    "compilerOptions": {
+      "module": "CommonJS",
+      "moduleResolution": "node",
+      "rootDir": "../..",
+      "ignoreDeprecations": "6.0"
+    }
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

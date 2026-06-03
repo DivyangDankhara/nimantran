@@ -1,0 +1,8 @@
+{
+  "//": "Root tsconfig for editors only; each package has its own. See docs/engineering/02.",
+  "extends": "@nimantran/config/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "files": []
+}

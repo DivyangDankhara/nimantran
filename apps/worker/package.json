@@ -1,0 +1,23 @@
+{
+  "name": "@nimantran/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "echo \"(worker) TODO(phase-0): tsx watch src/main.ts\"",
+    "build": "echo \"(worker) TODO(phase-0): build step\"",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint src",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nimantran/db": "workspace:*",
+    "@nimantran/manifest": "workspace:*",
+    "bullmq": "5.78.0",
+    "ioredis": "5.11.0",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.19"
+  }
+}

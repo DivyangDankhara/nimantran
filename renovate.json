@@ -1,0 +1,71 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    ":pinAllExceptPeerDependencies"
+  ],
+  "schedule": ["before 5am on monday"],
+  "timezone": "Asia/Kolkata",
+  "rangeStrategy": "pin",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 5am on monday"]
+  },
+  "labels": ["dependencies"],
+  "ignorePaths": ["**/node_modules/**"],
+  "packageRules": [
+    {
+      "description": "Latest-stable by default: group + auto-merge non-major updates once CI is green",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "non-major dependencies",
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
+    },
+    {
+      "description": "Dev tooling: grouped, auto-merged when green",
+      "matchDepTypes": ["devDependencies"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "dev tooling",
+      "automerge": true
+    },
+    {
+      "description": "Majors are deliberate: never auto-merge, require dashboard approval + migration notes",
+      "matchUpdateTypes": ["major"],
+      "automerge": false,
+      "dependencyDashboardApproval": true,
+      "labels": ["dependencies", "major"]
+    },
+    {
+      "description": "Render-affecting deps (carve-out): manual review only; re-bless golden files. See docs/engineering/09.",
+      "matchPackageNames": [
+        "playwright",
+        "@playwright/test",
+        "playwright-core",
+        "pdf-lib",
+        "node-qpdf2",
+        "ghostscript4js"
+      ],
+      "matchPackagePatterns": ["ghostscript", "noto", "fontkit"],
+      "groupName": "render pipeline (manual review)",
+      "automerge": false,
+      "dependencyDashboardApproval": true,
+      "schedule": ["at any time"],
+      "prPriority": 10,
+      "labels": ["render", "do-not-automerge", "needs-golden-rebless"]
+    },
+    {
+      "description": "No pre-release/beta/rc/next tags on main",
+      "matchCurrentVersion": "!/^0/",
+      "ignoreUnstable": true,
+      "respectLatest": true
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "labels": ["security"],
+    "automerge": false,
+    "prPriority": 20
+  }
+}

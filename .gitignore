@@ -1,0 +1,45 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# turbo
+.turbo/
+
+# test / coverage
+coverage/
+*.lcov
+
+# env
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# editor / os
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# next
+next-env.d.ts
+
+# generated render artifacts (local)
+/tmp-render/
+
+# agent / editor local settings (machine-specific)
+.claude/settings.local.json
+
+# Windows "mark of the web" artifacts
+*:Zone.Identifier

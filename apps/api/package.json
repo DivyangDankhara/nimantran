@@ -1,0 +1,35 @@
+{
+  "name": "@nimantran/api",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./trpc": {
+      "types": "./dist/trpc/app-router.d.ts"
+    }
+  },
+  "scripts": {
+    "dev": "node --watch --require ts-node/register src/main.ts",
+    "start": "node --require ts-node/register src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint src",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.1.24",
+    "@nestjs/core": "11.1.24",
+    "@nestjs/platform-express": "11.1.24",
+    "@nimantran/contracts": "workspace:*",
+    "@nimantran/db": "workspace:*",
+    "@trpc/server": "11.17.0",
+    "drizzle-orm": "0.45.2",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@nimantran/config": "workspace:*",
+    "@types/node": "22.19.19",
+    "ts-node": "10.9.2"
+  }
+}

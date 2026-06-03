@@ -1,0 +1,17 @@
+{
+  "name": "@nimantran/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./eslint": "./eslint/base.mjs",
+    "./prettier": "./prettier/index.json",
+    "./tailwind": "./tailwind/preset.cjs"
+  },
+  "scripts": {
+    "lint": "echo \"(config) no lint\"",
+    "typecheck": "echo \"(config) no typecheck\"",
+    "test": "echo \"(config) no tests\""
+  }
+}
