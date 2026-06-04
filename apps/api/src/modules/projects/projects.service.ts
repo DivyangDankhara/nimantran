@@ -1,21 +1,53 @@
 import { Injectable } from "@nestjs/common";
 import type { CreateProjectInput, ProjectDto } from "@nimantran/contracts";
 import type { Project } from "@nimantran/db";
+import { NotFoundError } from "../../common/errors";
 import { ProjectsRepository } from "./projects.repository";
 
-/** Business logic for projects. Maps DB rows → wire DTOs; routers stay thin (docs/engineering/04). */
+/**
+ * Business logic for projects. Every operation is scoped to the owning user; a project
+ * belonging to someone else is indistinguishable from "not found". Maps rows → DTOs;
+ * routers stay thin (docs/engineering/04).
+ */
 @Injectable()
 export class ProjectsService {
   constructor(private readonly repo: ProjectsRepository) {}
 
-  async list(): Promise<ProjectDto[]> {
-    const rows = await this.repo.list();
+  async list(userId: string): Promise<ProjectDto[]> {
+    const rows = await this.repo.listByOwner(userId);
     return rows.map(toDto);
   }
 
-  async create(input: CreateProjectInput): Promise<ProjectDto> {
-    const row = await this.repo.create({ name: input.name, iccProfile: input.iccProfile });
+  async byId(userId: string, id: string): Promise<ProjectDto> {
+    const row = await this.repo.findOwned(userId, id);
+    if (!row) throw new NotFoundError("Project not found");
     return toDto(row);
+  }
+
+  async create(
+    userId: string,
+    input: CreateProjectInput,
+    isPersistent: boolean,
+  ): Promise<ProjectDto> {
+    const row = await this.repo.create({
+      userId,
+      name: input.name,
+      iccProfile: input.iccProfile,
+      isPersistent,
+    });
+    return toDto(row);
+  }
+
+  async rename(userId: string, id: string, name: string): Promise<ProjectDto> {
+    const row = await this.repo.renameOwned(userId, id, name);
+    if (!row) throw new NotFoundError("Project not found");
+    return toDto(row);
+  }
+
+  async delete(userId: string, id: string): Promise<{ id: string }> {
+    const deleted = await this.repo.deleteOwned(userId, id);
+    if (!deleted) throw new NotFoundError("Project not found");
+    return { id };
   }
 }
 

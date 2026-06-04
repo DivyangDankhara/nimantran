@@ -15,6 +15,13 @@
       "when": 1780499723679,
       "tag": "0001_eminent_ben_grimm",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1780565934438,
+      "tag": "0002_steady_greymalkin",
+      "breakpoints": true
     }
   ]
 }

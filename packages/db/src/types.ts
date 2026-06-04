@@ -7,11 +7,8 @@ import type {
   projects,
   renderJobs,
   templates,
-  users,
 } from "./schema";
 
-export type User = InferSelectModel<typeof users>;
-export type NewUser = InferInsertModel<typeof users>;
 export type Project = InferSelectModel<typeof projects>;
 export type NewProject = InferInsertModel<typeof projects>;
 export type Template = InferSelectModel<typeof templates>;
