@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { EditorClient } from "@/features/editor/editor-client";
+import { GeneratePanel } from "@/features/generate/generate-panel";
 import { GuestsPanel } from "@/features/guests/guests-panel";
 import { PreviewPanel } from "@/features/preview/preview-panel";
 
-const TABS = ["Design", "Guests", "Preview"] as const;
+const TABS = ["Design", "Guests", "Preview", "Generate"] as const;
 type Tab = (typeof TABS)[number];
 
 /** Tabbed project workspace: design the card, manage guests, preview a guest. */
@@ -33,6 +34,7 @@ export function ProjectWorkspace({ projectId }: { projectId: string }) {
         {tab === "Design" && <EditorClient projectId={projectId} />}
         {tab === "Guests" && <GuestsPanel projectId={projectId} />}
         {tab === "Preview" && <PreviewPanel projectId={projectId} />}
+        {tab === "Generate" && <GeneratePanel projectId={projectId} />}
       </div>
     </div>
   );

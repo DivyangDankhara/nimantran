@@ -70,7 +70,7 @@ export function PreviewPanel({ projectId }: { projectId: string }) {
       />
 
       <p className="text-xs text-stone-500">
-        Live on-screen preview. The print-ready PDF render runs in the worker (Phase 3).
+        Live on-screen preview. Generate the print-ready CMYK PDFs from the Generate tab.
       </p>
     </div>
   );

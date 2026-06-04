@@ -1,9 +1,11 @@
 import { Module } from "@nestjs/common";
 import { DatabaseModule } from "./database/database.module";
 import { HealthController } from "./health/health.controller";
+import { BatchesModule } from "./modules/batches/batches.module";
 import { EditorModule } from "./modules/editor/editor.module";
 import { GuestsModule } from "./modules/guests/guests.module";
 import { ProjectsModule } from "./modules/projects/projects.module";
+import { QueueModule } from "./modules/queue/queue.module";
 import { StorageModule } from "./modules/storage/storage.module";
 
 /**
@@ -11,7 +13,15 @@ import { StorageModule } from "./modules/storage/storage.module";
  * assembled from their services in main.ts (docs/engineering/04).
  */
 @Module({
-  imports: [DatabaseModule, StorageModule, ProjectsModule, EditorModule, GuestsModule],
+  imports: [
+    DatabaseModule,
+    StorageModule,
+    QueueModule,
+    ProjectsModule,
+    EditorModule,
+    GuestsModule,
+    BatchesModule,
+  ],
   controllers: [HealthController],
 })
 export class AppModule {}
