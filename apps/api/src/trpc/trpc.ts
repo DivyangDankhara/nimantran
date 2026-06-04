@@ -1,5 +1,5 @@
 import { initTRPC, TRPCError } from "@trpc/server";
-import { ForbiddenError, NotFoundError } from "../common/errors";
+import { ForbiddenError, NotFoundError, ValidationError } from "../common/errors";
 import type { Context } from "./context";
 
 /**
@@ -21,6 +21,9 @@ const errorMapper = t.middleware(async ({ next }) => {
     }
     if (cause instanceof ForbiddenError) {
       throw new TRPCError({ code: "FORBIDDEN", message: cause.message, cause });
+    }
+    if (cause instanceof ValidationError) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: cause.message, cause });
     }
   }
   return result;

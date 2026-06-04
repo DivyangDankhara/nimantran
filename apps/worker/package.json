@@ -4,20 +4,28 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "echo \"(worker) TODO(phase-0): tsx watch src/main.ts\"",
-    "build": "echo \"(worker) TODO(phase-0): build step\"",
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "build": "echo \"(worker) no build — run via tsx\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src",
     "test": "vitest run"
   },
   "dependencies": {
+    "@nimantran/contracts": "workspace:*",
     "@nimantran/db": "workspace:*",
     "@nimantran/manifest": "workspace:*",
+    "archiver": "8.0.0",
     "bullmq": "5.78.0",
     "ioredis": "5.11.0",
+    "minio": "8.0.7",
+    "pdf-lib": "1.17.1",
+    "playwright": "1.60.0",
     "zod": "4.4.3"
   },
   "devDependencies": {
-    "@types/node": "22.19.19"
+    "@types/archiver": "7.0.0",
+    "@types/node": "22.19.19",
+    "tsx": "4.22.4"
   }
 }
