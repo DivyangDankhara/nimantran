@@ -18,3 +18,4 @@ export const paginationInputSchema = z
 export type PaginationInput = z.infer<typeof paginationInputSchema>;
 
 export * from "./project.schema";
+export * from "./guest.schema";

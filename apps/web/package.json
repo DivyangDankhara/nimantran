@@ -23,12 +23,15 @@
     "better-auth": "1.6.13",
     "konva": "10.3.0",
     "next": "16.2.7",
+    "papaparse": "5.5.3",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "react-konva": "19.2.4"
+    "react-konva": "19.2.4",
+    "xlsx": "0.18.5"
   },
   "devDependencies": {
     "@nimantran/config": "workspace:*",
+    "@types/papaparse": "5.5.2",
     "@types/react": "19.2.16",
     "@types/react-dom": "19.2.3",
     "autoprefixer": "10.5.0",

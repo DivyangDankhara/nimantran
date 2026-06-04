@@ -1,19 +1,25 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState, type ReactNode } from "react";
-import { Image as KonvaImage, Layer, Rect, Stage, Text } from "react-konva";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type Konva from "konva";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Image as KonvaImage, Layer, Rect, Stage, Text, Transformer } from "react-konva";
 import type { Card, TemplateField } from "@nimantran/manifest";
 import { useTRPC } from "@/lib/trpc";
+import {
+  CARD_PRESETS,
+  FONT_FAMILIES,
+  cardGeometry,
+  clamp,
+  clampFieldToBounds,
+  fieldFontPx,
+  resolveFieldText,
+  round2,
+} from "./card-geometry";
 
-const DISPLAY_MAX_WIDTH = 520; // px the card's trim+bleed is scaled to fit
-const PT_TO_MM = 0.352778; // 1 point = 1/72 inch
 const FIELD_KEYS = ["guest_name", "family", "date", "venue", "honorific"];
 
 type CardDto = { id: string; name: string; manifest: Card; backgroundUrl: string | null };
-
-const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), hi);
-const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /** Loads an <img> for Konva (display only — no crossOrigin needed). */
 function useImage(src: string | null): HTMLImageElement | null {
@@ -32,23 +38,35 @@ function useImage(src: string | null): HTMLImageElement | null {
   return img;
 }
 
-/** The Konva template editor: background + draggable bound fields, persisted to the manifest. */
+/** The Konva template editor: background + draggable/resizable bound fields, persisted to the manifest. */
 export function CardEditor({ projectId, card }: { projectId: string; card: CardDto }) {
   const trpc = useTRPC();
   const [manifest, setManifest] = useState<Card>(card.manifest);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const bgImage = useImage(card.backgroundUrl);
 
-  // total drawable area = trim + bleed on every edge
-  const fullW = manifest.size.width + manifest.bleedMm * 2;
-  const fullH = manifest.size.height + manifest.bleedMm * 2;
-  const scale = DISPLAY_MAX_WIDTH / fullW;
-  const stageW = Math.round(fullW * scale);
-  const stageH = Math.round(fullH * scale);
-  const mm = (v: number) => v * scale;
+  const geo = cardGeometry(manifest);
+  const { scale, fullW, fullH, stageW, stageH, mm } = geo;
 
-  const save = useMutation(trpc.editor.saveManifest.mutationOptions());
+  const trRef = useRef<Konva.Transformer | null>(null);
+  const nodeRefs = useRef<Map<string, Konva.Text>>(new Map());
 
+  // attach the transformer to the selected text node
+  useEffect(() => {
+    const tr = trRef.current;
+    if (!tr) return;
+    const node = selectedId ? (nodeRefs.current.get(selectedId) ?? null) : null;
+    tr.nodes(node ? [node] : []);
+    tr.getLayer()?.batchDraw();
+  }, [selectedId, manifest.fields.length, stageW, stageH]);
+
+  const queryClient = useQueryClient();
+  const save = useMutation(
+    trpc.editor.saveManifest.mutationOptions({
+      onSuccess: () =>
+        queryClient.invalidateQueries({ queryKey: trpc.editor.load.queryKey({ projectId }) }),
+    }),
+  );
   const selected = manifest.fields.find((f) => f.id === selectedId) ?? null;
 
   function patchField(id: string, patch: (f: TemplateField) => TemplateField) {
@@ -64,7 +82,7 @@ export function CardEditor({ projectId, card }: { projectId: string; card: CardD
         x: round2(manifest.size.width * 0.2),
         y: round2(manifest.size.height * 0.45),
         width: round2(manifest.size.width * 0.6),
-        height: 18,
+        height: 16,
       },
       fontFamily: "Noto Serif",
       fontPt: 18,
@@ -77,42 +95,38 @@ export function CardEditor({ projectId, card }: { projectId: string; card: CardD
   }
 
   function deleteField(id: string) {
+    nodeRefs.current.delete(id);
     setManifest((m) => ({ ...m, fields: m.fields.filter((f) => f.id !== id) }));
     setSelectedId(null);
   }
 
-  function onDragEnd(field: TemplateField, xPx: number, yPx: number) {
-    const maxX = Math.max(0, fullW - field.box.width);
-    const maxY = Math.max(0, fullH - field.box.height);
-    patchField(field.id, (f) => ({
-      ...f,
-      box: {
-        ...f.box,
-        x: round2(clamp(xPx / scale, 0, maxX)),
-        y: round2(clamp(yPx / scale, 0, maxY)),
-      },
-    }));
+  function applyPreset(width: number, height: number) {
+    setManifest((m) => {
+      const next = { ...m, size: { width, height } };
+      return { ...next, fields: next.fields.map((f) => clampFieldToBounds(f, next)) };
+    });
   }
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row">
-      {/* canvas */}
       <div className="shrink-0">
-        <div
-          className="overflow-hidden rounded-xl border border-cream-300 shadow-sm"
-          style={{ width: stageW, height: stageH }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedId(null);
-          }}
-        >
-          <Stage width={stageW} height={stageH}>
+        <div className="overflow-hidden rounded-xl border border-cream-300 shadow-sm">
+          <Stage
+            width={stageW}
+            height={stageH}
+            onMouseDown={(e) => {
+              if (e.target === e.target.getStage() || e.target.getClassName() === "Image") {
+                setSelectedId(null);
+              }
+            }}
+          >
             <Layer>
               {bgImage ? (
                 <KonvaImage image={bgImage} width={stageW} height={stageH} />
               ) : (
                 <Rect width={stageW} height={stageH} fill="#fbf6ec" />
               )}
-              {/* trim guide (bleed margin) */}
+              {/* trim guide (gold) marks the bleed margin */}
               <Rect
                 x={mm(manifest.bleedMm)}
                 y={mm(manifest.bleedMm)}
@@ -125,43 +139,77 @@ export function CardEditor({ projectId, card }: { projectId: string; card: CardD
               {manifest.fields.map((f) => (
                 <Text
                   key={f.id}
+                  ref={(node) => {
+                    if (node) nodeRefs.current.set(f.id, node);
+                    else nodeRefs.current.delete(f.id);
+                  }}
                   x={mm(f.box.x)}
                   y={mm(f.box.y)}
                   width={mm(f.box.width)}
-                  text={`{{${f.key}}}`}
-                  fontSize={f.fontPt * PT_TO_MM * scale}
+                  height={mm(f.box.height)}
+                  text={resolveFieldText(f)}
+                  fontSize={fieldFontPx(f, scale)}
                   fontFamily={f.fontFamily}
                   fill={f.color}
                   align={f.align}
+                  verticalAlign="middle"
                   draggable
                   onClick={() => setSelectedId(f.id)}
                   onTap={() => setSelectedId(f.id)}
-                  onDragEnd={(e) => onDragEnd(f, e.target.x(), e.target.y())}
+                  onDragEnd={(e) => {
+                    const node = e.target;
+                    patchField(f.id, (fld) => ({
+                      ...fld,
+                      box: {
+                        ...fld.box,
+                        x: round2(clamp(node.x() / scale, 0, Math.max(0, fullW - fld.box.width))),
+                        y: round2(clamp(node.y() / scale, 0, Math.max(0, fullH - fld.box.height))),
+                      },
+                    }));
+                  }}
+                  onTransformEnd={(e) => {
+                    const node = e.target;
+                    const widthMm = round2((node.width() * node.scaleX()) / scale);
+                    const heightMm = round2((node.height() * node.scaleY()) / scale);
+                    node.scaleX(1);
+                    node.scaleY(1);
+                    patchField(f.id, (fld) =>
+                      clampFieldToBounds(
+                        {
+                          ...fld,
+                          box: {
+                            x: round2(node.x() / scale),
+                            y: round2(node.y() / scale),
+                            width: Math.max(1, widthMm),
+                            height: Math.max(1, heightMm),
+                          },
+                        },
+                        manifest,
+                      ),
+                    );
+                  }}
                 />
               ))}
-              {selected && (
-                <Rect
-                  x={mm(selected.box.x)}
-                  y={mm(selected.box.y)}
-                  width={mm(selected.box.width)}
-                  height={mm(selected.box.height)}
-                  stroke="#c2284e"
-                  dash={[4, 3]}
-                  listening={false}
-                />
-              )}
+              <Transformer
+                ref={trRef}
+                rotateEnabled={false}
+                keepRatio={false}
+                boundBoxFunc={(oldBox, newBox) =>
+                  newBox.width < 12 || newBox.height < 10 ? oldBox : newBox
+                }
+              />
             </Layer>
           </Stage>
         </div>
         <p className="mt-2 text-xs text-stone-500">
-          Card {manifest.size.width}×{manifest.size.height} mm + {manifest.bleedMm} mm bleed (gold
-          line = trim).
+          {manifest.size.width}×{manifest.size.height} mm + {manifest.bleedMm} mm bleed · gold line
+          = trim · drag fields, drag handles to resize.
         </p>
       </div>
 
       {/* panel */}
       <div className="flex-1 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             onClick={addField}
             className="rounded-lg bg-maroon-800 px-3 py-2 text-sm font-medium text-cream-50 hover:bg-maroon-700"
@@ -179,6 +227,30 @@ export function CardEditor({ projectId, card }: { projectId: string; card: CardD
         {save.error && <p className="text-sm text-red-600">Save failed: {save.error.message}</p>}
         {save.isSuccess && <p className="text-sm text-green-700">Saved ✓</p>}
 
+        <Labeled label="Card size">
+          <select
+            value={`${manifest.size.width}×${manifest.size.height}`}
+            onChange={(e) => {
+              const preset = CARD_PRESETS.find((p) => `${p.width}×${p.height}` === e.target.value);
+              if (preset) applyPreset(preset.width, preset.height);
+            }}
+            className="w-full rounded border border-cream-300 px-2 py-1 text-sm"
+          >
+            {!CARD_PRESETS.some(
+              (p) => `${p.width}×${p.height}` === `${manifest.size.width}×${manifest.size.height}`,
+            ) && (
+              <option value={`${manifest.size.width}×${manifest.size.height}`}>
+                Custom ({manifest.size.width}×{manifest.size.height} mm)
+              </option>
+            )}
+            {CARD_PRESETS.map((p) => (
+              <option key={p.label} value={`${p.width}×${p.height}`}>
+                {p.label} ({p.width}×{p.height} mm)
+              </option>
+            ))}
+          </select>
+        </Labeled>
+
         {!selected ? (
           <p className="rounded-lg border border-dashed border-cream-300 p-4 text-sm text-stone-500">
             {manifest.fields.length === 0
@@ -190,7 +262,9 @@ export function CardEditor({ projectId, card }: { projectId: string; card: CardD
             field={selected}
             onChange={(patch) => patchField(selected.id, (f) => ({ ...f, ...patch }))}
             onChangeBox={(patch) =>
-              patchField(selected.id, (f) => ({ ...f, box: { ...f.box, ...patch } }))
+              patchField(selected.id, (f) =>
+                clampFieldToBounds({ ...f, box: { ...f.box, ...patch } }, manifest),
+              )
             }
             onDelete={() => deleteField(selected.id)}
           />
@@ -211,6 +285,7 @@ function FieldPanel({
   onChangeBox: (patch: Partial<TemplateField["box"]>) => void;
   onDelete: () => void;
 }) {
+  const num = (v: string, min: number) => Math.max(min, Number(v) || min);
   return (
     <div className="space-y-3 rounded-xl border border-cream-300 bg-white p-4">
       <Labeled label="Bound field">
@@ -228,12 +303,25 @@ function FieldPanel({
       </Labeled>
 
       <div className="grid grid-cols-2 gap-3">
+        <Labeled label="Font family">
+          <select
+            value={field.fontFamily}
+            onChange={(e) => onChange({ fontFamily: e.target.value })}
+            className="w-full rounded border border-cream-300 px-2 py-1 text-sm"
+          >
+            {FONT_FAMILIES.map((f) => (
+              <option key={f} value={f}>
+                {f}
+              </option>
+            ))}
+          </select>
+        </Labeled>
         <Labeled label="Font size (pt)">
           <input
             type="number"
             min={4}
             value={field.fontPt}
-            onChange={(e) => onChange({ fontPt: Math.max(4, Number(e.target.value) || 4) })}
+            onChange={(e) => onChange({ fontPt: num(e.target.value, 4) })}
             className="w-full rounded border border-cream-300 px-2 py-1 text-sm"
           />
         </Labeled>
@@ -261,7 +349,16 @@ function FieldPanel({
             type="number"
             min={1}
             value={field.box.width}
-            onChange={(e) => onChangeBox({ width: Math.max(1, Number(e.target.value) || 1) })}
+            onChange={(e) => onChangeBox({ width: num(e.target.value, 1) })}
+            className="w-full rounded border border-cream-300 px-2 py-1 text-sm"
+          />
+        </Labeled>
+        <Labeled label="Height (mm)">
+          <input
+            type="number"
+            min={1}
+            value={field.box.height}
+            onChange={(e) => onChangeBox({ height: num(e.target.value, 1) })}
             className="w-full rounded border border-cream-300 px-2 py-1 text-sm"
           />
         </Labeled>

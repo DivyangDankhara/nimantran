@@ -9,6 +9,7 @@ import { AppModule } from "./app.module";
 import { auth } from "./auth/auth";
 import { loadEnv } from "./config/env";
 import { EditorService } from "./modules/editor/editor.service";
+import { GuestsService } from "./modules/guests/guests.service";
 import { ProjectsService } from "./modules/projects/projects.service";
 import { createAppRouter } from "./trpc/app-router";
 import type { Context, SessionUser } from "./trpc/context";
@@ -40,6 +41,7 @@ async function bootstrap(): Promise<void> {
   const appRouter = createAppRouter({
     projects: app.get(ProjectsService),
     editor: app.get(EditorService),
+    guests: app.get(GuestsService),
   });
   expressApp.use("/trpc", createExpressMiddleware({ router: appRouter, createContext }));
 

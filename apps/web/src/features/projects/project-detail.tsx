@@ -2,8 +2,8 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { EditorClient } from "@/features/editor/editor-client";
 import { useTRPC } from "@/lib/trpc";
+import { ProjectWorkspace } from "./project-workspace";
 
 /** Single project view — the template editor. */
 export function ProjectDetail({ projectId }: { projectId: string }) {
@@ -25,7 +25,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
       ) : (
         <>
           <h1 className="font-serif text-3xl font-semibold text-maroon-900">{project.data.name}</h1>
-          <EditorClient projectId={projectId} />
+          <ProjectWorkspace projectId={projectId} />
         </>
       )}
     </main>
