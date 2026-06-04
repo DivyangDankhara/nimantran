@@ -17,6 +17,11 @@ const envSchema = z.object({
   // Better Auth: server base URL (this API) + signing secret.
   AUTH_URL: z.string().min(1).default("http://localhost:3001"),
   AUTH_SECRET: z.string().min(1).default("dev-only-secret-change-me-0123456789abcdef"),
+  // Object storage (MinIO, S3-compatible).
+  MINIO_ENDPOINT: z.string().min(1).default("http://localhost:9000"),
+  MINIO_ACCESS_KEY: z.string().min(1).default("nimantran"),
+  MINIO_SECRET_KEY: z.string().min(1).default("nimantran-secret"),
+  MINIO_BUCKET: z.string().min(1).default("nimantran-local"),
 });
 
 export type Env = z.infer<typeof envSchema>;

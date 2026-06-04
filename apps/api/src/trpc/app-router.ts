@@ -1,3 +1,5 @@
+import { createEditorRouter } from "../modules/editor/editor.router";
+import type { EditorService } from "../modules/editor/editor.service";
 import { createProjectsRouter } from "../modules/projects/projects.router";
 import type { ProjectsService } from "../modules/projects/projects.service";
 import { publicProcedure, router } from "./trpc";
@@ -5,6 +7,7 @@ import { publicProcedure, router } from "./trpc";
 /** Services the root router needs, resolved from the Nest container at bootstrap. */
 export interface AppRouterDeps {
   projects: ProjectsService;
+  editor: EditorService;
 }
 
 export function createAppRouter(deps: AppRouterDeps) {
@@ -12,6 +15,7 @@ export function createAppRouter(deps: AppRouterDeps) {
     /** Current session (null when not signed in / no guest session). For the client UI. */
     me: publicProcedure.query(({ ctx }) => ctx.user),
     projects: createProjectsRouter(deps.projects),
+    editor: createEditorRouter(deps.editor),
   });
 }
 

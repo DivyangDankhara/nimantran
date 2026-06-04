@@ -8,6 +8,7 @@ import { json } from "express";
 import { AppModule } from "./app.module";
 import { auth } from "./auth/auth";
 import { loadEnv } from "./config/env";
+import { EditorService } from "./modules/editor/editor.service";
 import { ProjectsService } from "./modules/projects/projects.service";
 import { createAppRouter } from "./trpc/app-router";
 import type { Context, SessionUser } from "./trpc/context";
@@ -36,7 +37,10 @@ async function bootstrap(): Promise<void> {
   // 2) JSON body parsing for the rest (tRPC mutations, controllers).
   expressApp.use(json());
   // 3) tRPC — assembled from Nest-resolved services.
-  const appRouter = createAppRouter({ projects: app.get(ProjectsService) });
+  const appRouter = createAppRouter({
+    projects: app.get(ProjectsService),
+    editor: app.get(EditorService),
+  });
   expressApp.use("/trpc", createExpressMiddleware({ router: appRouter, createContext }));
 
   await app.listen(env.API_PORT);

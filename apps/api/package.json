@@ -21,9 +21,11 @@
     "@nestjs/platform-express": "11.1.24",
     "@nimantran/contracts": "workspace:*",
     "@nimantran/db": "workspace:*",
+    "@nimantran/manifest": "workspace:*",
     "@trpc/server": "11.17.0",
     "better-auth": "1.6.13",
     "express": "5.2.1",
+    "minio": "8.0.7",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "zod": "4.4.3"
