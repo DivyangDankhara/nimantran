@@ -15,7 +15,8 @@
     "src/trpc/**/*.ts",
     "src/modules/**/*.ts",
     "src/database/**/*.ts",
-    "src/config/**/*.ts"
+    "src/config/**/*.ts",
+    "src/common/**/*.ts"
   ],
   "exclude": ["node_modules", "dist"]
 }

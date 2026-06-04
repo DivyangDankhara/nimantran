@@ -10,6 +10,16 @@ export const createProjectInputSchema = z
 
 export type CreateProjectInput = z.infer<typeof createProjectInputSchema>;
 
+/** Reference a single project by id. */
+export const projectIdInputSchema = z.object({ id: z.string().min(1) }).strict();
+export type ProjectIdInput = z.infer<typeof projectIdInputSchema>;
+
+/** Rename a project. */
+export const renameProjectInputSchema = z
+  .object({ id: z.string().min(1), name: z.string().min(1).max(200) })
+  .strict();
+export type RenameProjectInput = z.infer<typeof renameProjectInputSchema>;
+
 /** API representation of a project (the wire shape the client receives). */
 export const projectDtoSchema = z.object({
   id: z.string(),

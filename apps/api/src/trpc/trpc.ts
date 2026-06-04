@@ -1,4 +1,5 @@
 import { initTRPC, TRPCError } from "@trpc/server";
+import { ForbiddenError, NotFoundError } from "../common/errors";
 import type { Context } from "./context";
 
 /**
@@ -10,11 +11,26 @@ const t = initTRPC.context<Context>().create();
 
 export const router = t.router;
 
+/** Maps thrown domain errors → tRPC codes, in ONE place (docs/engineering/04). */
+const errorMapper = t.middleware(async ({ next }) => {
+  const result = await next();
+  if (!result.ok) {
+    const cause = result.error.cause;
+    if (cause instanceof NotFoundError) {
+      throw new TRPCError({ code: "NOT_FOUND", message: cause.message, cause });
+    }
+    if (cause instanceof ForbiddenError) {
+      throw new TRPCError({ code: "FORBIDDEN", message: cause.message, cause });
+    }
+  }
+  return result;
+});
+
 /** No auth required. */
-export const publicProcedure = t.procedure;
+export const publicProcedure = t.procedure.use(errorMapper);
 
 /** Requires a session — guest (anonymous) OR signed-in. Narrows `userId` to a string. */
-export const guestProcedure = t.procedure.use(({ ctx, next }) => {
+export const guestProcedure = publicProcedure.use(({ ctx, next }) => {
   if (!ctx.userId) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: "A session is required." });
   }
