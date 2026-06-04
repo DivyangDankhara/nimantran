@@ -12,15 +12,25 @@ export const CARD_PRESETS = [
   { label: "5×7 in (landscape)", width: 178, height: 127 },
 ] as const;
 
-export const FONT_FAMILIES = [
-  "Noto Serif",
-  "Noto Sans",
-  "Cormorant Garamond",
-  "Noto Serif Devanagari",
-  "Noto Serif Gujarati",
-  "serif",
-  "sans-serif",
+/**
+ * Fonts offered in the editor, grouped by script. These are the real family names registered by
+ * the self-hosted @fontsource faces (see src/lib/indic-fonts.ts) so Konva can render them by name.
+ */
+export const FONT_GROUPS: { label: string; fonts: string[] }[] = [
+  { label: "Latin (English)", fonts: ["Noto Serif", "Noto Sans"] },
+  { label: "Devanagari (Hindi/Marathi)", fonts: ["Noto Serif Devanagari", "Noto Sans Devanagari"] },
+  { label: "Gujarati", fonts: ["Noto Serif Gujarati", "Noto Sans Gujarati"] },
+  { label: "Bengali / Assamese", fonts: ["Noto Serif Bengali", "Noto Sans Bengali"] },
+  { label: "Gurmukhi (Punjabi)", fonts: ["Noto Serif Gurmukhi", "Noto Sans Gurmukhi"] },
+  { label: "Tamil", fonts: ["Noto Serif Tamil", "Noto Sans Tamil"] },
+  { label: "Telugu", fonts: ["Noto Serif Telugu", "Noto Sans Telugu"] },
+  { label: "Kannada", fonts: ["Noto Serif Kannada", "Noto Sans Kannada"] },
+  { label: "Malayalam", fonts: ["Noto Serif Malayalam", "Noto Sans Malayalam"] },
+  { label: "Odia", fonts: ["Noto Serif Oriya", "Noto Sans Oriya"] },
 ];
+
+/** Flat list of every offered family (used to preload faces for the canvas). */
+export const FONT_FAMILIES = FONT_GROUPS.flatMap((g) => g.fonts);
 
 export interface CardGeometry {
   scale: number; // px per mm

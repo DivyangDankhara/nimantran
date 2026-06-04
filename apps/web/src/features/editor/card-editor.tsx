@@ -8,7 +8,7 @@ import type { Card, TemplateField } from "@nimantran/manifest";
 import { useTRPC } from "@/lib/trpc";
 import {
   CARD_PRESETS,
-  FONT_FAMILIES,
+  FONT_GROUPS,
   cardGeometry,
   clamp,
   clampFieldToBounds,
@@ -16,6 +16,7 @@ import {
   resolveFieldText,
   round2,
 } from "./card-geometry";
+import { useCanvasFontsReady } from "./use-canvas-fonts";
 
 const FIELD_KEYS = ["guest_name", "family", "date", "venue", "honorific"];
 
@@ -50,6 +51,17 @@ export function CardEditor({ projectId, card }: { projectId: string; card: CardD
 
   const trRef = useRef<Konva.Transformer | null>(null);
   const nodeRefs = useRef<Map<string, Konva.Text>>(new Map());
+  const layerRef = useRef<Konva.Layer | null>(null);
+
+  // Load the selected fonts, then redraw so the canvas shows the real family (not a fallback).
+  const fontSample = manifest.fields.map((f) => resolveFieldText(f)).join(" ");
+  const fontsReady = useCanvasFontsReady(
+    manifest.fields.map((f) => f.fontFamily),
+    fontSample,
+  );
+  useEffect(() => {
+    if (fontsReady) layerRef.current?.draw();
+  }, [fontsReady, fontSample]);
 
   // attach the transformer to the selected text node
   useEffect(() => {
@@ -120,7 +132,7 @@ export function CardEditor({ projectId, card }: { projectId: string; card: CardD
               }
             }}
           >
-            <Layer>
+            <Layer ref={layerRef}>
               {bgImage ? (
                 <KonvaImage image={bgImage} width={stageW} height={stageH} />
               ) : (
@@ -309,10 +321,14 @@ function FieldPanel({
             onChange={(e) => onChange({ fontFamily: e.target.value })}
             className="w-full rounded border border-cream-300 px-2 py-1 text-sm"
           >
-            {FONT_FAMILIES.map((f) => (
-              <option key={f} value={f}>
-                {f}
-              </option>
+            {FONT_GROUPS.map((g) => (
+              <optgroup key={g.label} label={g.label}>
+                {g.fonts.map((f) => (
+                  <option key={f} value={f}>
+                    {f}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </Labeled>

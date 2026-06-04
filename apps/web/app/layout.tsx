@@ -7,6 +7,7 @@ import {
 } from "next/font/google";
 import type { ReactNode } from "react";
 import { TRPCReactProvider } from "@/lib/trpc";
+import "@/lib/indic-fonts";
 import "./globals.css";
 
 const serif = Cormorant_Garamond({

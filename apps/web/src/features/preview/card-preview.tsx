@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import type Konva from "konva";
+import { useEffect, useRef, useState } from "react";
 import { Image as KonvaImage, Layer, Rect, Stage, Text } from "react-konva";
 import type { Card } from "@nimantran/manifest";
 import { cardGeometry, fieldFontPx, resolveFieldText } from "@/features/editor/card-geometry";
+import { useCanvasFontsReady } from "@/features/editor/use-canvas-fonts";
 
 function useImage(src: string | null): HTMLImageElement | null {
   const [img, setImg] = useState<HTMLImageElement | null>(null);
@@ -34,13 +36,22 @@ export function CardPreview({
   const bg = useImage(backgroundUrl);
   const { scale, stageW, stageH, mm } = cardGeometry(manifest);
 
+  // Load the fonts actually used (with the real values) so the canvas draws the correct script.
+  const layerRef = useRef<Konva.Layer>(null);
+  const families = manifest.fields.map((f) => f.fontFamily);
+  const sample = manifest.fields.map((f) => resolveFieldText(f, values)).join(" ");
+  const fontsReady = useCanvasFontsReady(families, sample);
+  useEffect(() => {
+    if (fontsReady) layerRef.current?.draw();
+  }, [fontsReady, sample]);
+
   return (
     <div
       className="overflow-hidden rounded-xl border border-cream-300 shadow-md"
       style={{ width: stageW, height: stageH }}
     >
       <Stage width={stageW} height={stageH}>
-        <Layer listening={false}>
+        <Layer listening={false} ref={layerRef}>
           {bg ? (
             <KonvaImage image={bg} width={stageW} height={stageH} />
           ) : (
