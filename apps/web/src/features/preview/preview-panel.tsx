@@ -29,11 +29,11 @@ export function PreviewPanel({ projectId }: { projectId: string }) {
 
   if (editor.isPending || guests.isPending) return <p className="text-stone-500">Loading…</p>;
 
-  const card = editor.data?.card;
-  if (!card) {
+  const cards = editor.data?.cards ?? [];
+  if (cards.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-cream-300 px-4 py-8 text-center text-stone-500">
-        Upload a background and add fields in the Design tab first.
+        Upload a template and add fields in the Design tab first.
       </p>
     );
   }
@@ -63,11 +63,18 @@ export function PreviewPanel({ projectId }: { projectId: string }) {
         </select>
       </div>
 
-      <CardPreview
-        manifest={card.manifest}
-        backgroundUrl={card.backgroundUrl}
-        values={selected?.fieldValues ?? {}}
-      />
+      <div className="flex flex-wrap gap-6">
+        {cards.map((card, i) => (
+          <div key={card.id} className="space-y-1">
+            {cards.length > 1 && <p className="text-xs font-medium text-stone-500">Page {i + 1}</p>}
+            <CardPreview
+              manifest={card.manifest}
+              backgroundUrl={card.backgroundUrl}
+              values={selected?.fieldValues ?? {}}
+            />
+          </div>
+        ))}
+      </div>
 
       <p className="text-xs text-stone-500">
         Live on-screen preview. Generate the print-ready CMYK PDFs from the Generate tab.

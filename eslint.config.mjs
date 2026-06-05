@@ -3,7 +3,15 @@ import { baseConfig } from "@nimantran/config/eslint";
 
 export default [
   {
-    ignores: ["**/node_modules/**", "**/dist/**", "**/.next/**", "**/.turbo/**", "**/coverage/**"],
+    ignores: [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/.next/**",
+      "**/.turbo/**",
+      "**/coverage/**",
+      "**/public/**", // static assets (incl. the copied pdf.js worker)
+      "apps/web/scripts/**", // node build helpers
+    ],
   },
   ...baseConfig,
 ];

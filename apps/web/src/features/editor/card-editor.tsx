@@ -20,7 +20,7 @@ import { useCanvasFontsReady } from "./use-canvas-fonts";
 
 const FIELD_KEYS = ["guest_name", "family", "date", "venue", "honorific"];
 
-type CardDto = { id: string; name: string; manifest: Card; backgroundUrl: string | null };
+export type CardDto = { id: string; name: string; manifest: Card; backgroundUrl: string | null };
 
 /** Loads an <img> for Konva (display only — no crossOrigin needed). */
 function useImage(src: string | null): HTMLImageElement | null {

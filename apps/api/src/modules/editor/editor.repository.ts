@@ -1,22 +1,34 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { eq, schema, type Card as CardRow, type Database } from "@nimantran/db";
+import { and, asc, eq, schema, type Card as CardRow, type Database } from "@nimantran/db";
 import type { Card } from "@nimantran/manifest";
 import { DATABASE } from "../../database/database.module";
 
 /**
- * Drizzle access for the editor (templates + cards). Phase 1 keeps one template and one
- * card per project; the schema is already multi-card for the Phase-4 fast-follow.
+ * Drizzle access for the editor (templates + cards). A project has one template owning an
+ * ordered set of cards — one per uploaded page (docs/engineering/05).
  */
 @Injectable()
 export class EditorRepository {
   constructor(@Inject(DATABASE) private readonly db: Database) {}
 
-  async findCardByProject(projectId: string): Promise<CardRow | null> {
-    const rows = await this.db
+  /** All of a project's cards, ordered by page position. */
+  listCardsByProject(projectId: string): Promise<CardRow[]> {
+    return this.db
       .select({ card: schema.cards })
       .from(schema.cards)
       .innerJoin(schema.templates, eq(schema.cards.templateId, schema.templates.id))
       .where(eq(schema.templates.projectId, projectId))
+      .orderBy(asc(schema.cards.position))
+      .then((rows) => rows.map((r) => r.card));
+  }
+
+  /** A single card, only if it belongs to the given project (ownership-scoped). */
+  async findCardOwned(projectId: string, cardId: string): Promise<CardRow | null> {
+    const rows = await this.db
+      .select({ card: schema.cards })
+      .from(schema.cards)
+      .innerJoin(schema.templates, eq(schema.cards.templateId, schema.templates.id))
+      .where(and(eq(schema.cards.id, cardId), eq(schema.templates.projectId, projectId)))
       .limit(1);
     return rows[0]?.card ?? null;
   }
@@ -38,14 +50,18 @@ export class EditorRepository {
     return row.id;
   }
 
-  async insertCard(templateId: string, manifest: Card): Promise<CardRow> {
+  async deleteCardsByTemplate(templateId: string): Promise<void> {
+    await this.db.delete(schema.cards).where(eq(schema.cards.templateId, templateId));
+  }
+
+  async insertCard(templateId: string, manifest: Card, position: number): Promise<CardRow> {
     const rows = await this.db
       .insert(schema.cards)
       .values({
         id: manifest.id,
         templateId,
         name: manifest.name,
-        position: 0,
+        position,
         backgroundKey: manifest.backgroundKey,
         manifest,
       })

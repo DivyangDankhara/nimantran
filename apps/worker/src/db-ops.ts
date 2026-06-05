@@ -1,5 +1,6 @@
 import {
   and,
+  asc,
   eq,
   schema,
   sql,
@@ -9,14 +10,15 @@ import {
 } from "@nimantran/db";
 import { BUCKET, db } from "./clients";
 
-export async function loadCard(projectId: string): Promise<CardRow | null> {
+/** All of a project's cards (template pages), ordered by page position. */
+export async function loadCards(projectId: string): Promise<CardRow[]> {
   const rows = await db
     .select({ card: schema.cards })
     .from(schema.cards)
     .innerJoin(schema.templates, eq(schema.cards.templateId, schema.templates.id))
     .where(eq(schema.templates.projectId, projectId))
-    .limit(1);
-  return rows[0]?.card ?? null;
+    .orderBy(asc(schema.cards.position));
+  return rows.map((r) => r.card);
 }
 
 export async function loadGuest(guestId: string): Promise<Guest | null> {
