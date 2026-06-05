@@ -98,12 +98,20 @@ function SiteHeader() {
             FAQ
           </a>
         </nav>
-        <Link
-          href="/app"
-          className="rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-maroon-950 transition hover:bg-gold-300"
-        >
-          Try it free →
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/signin"
+            className="text-sm font-medium text-cream-100/90 transition hover:text-gold-200"
+          >
+            Sign in
+          </Link>
+          <Link
+            href="/app"
+            className="rounded-full bg-gold-400 px-4 py-2 text-sm font-semibold text-maroon-950 transition hover:bg-gold-300"
+          >
+            Guest mode →
+          </Link>
+        </div>
       </div>
     </header>
   );
@@ -136,17 +144,27 @@ function Hero() {
             functions they&apos;re invited to. No manual editing, no 200 copies by hand.
           </p>
 
-          <div className="mt-8">
-            <WaitlistForm />
-            <p className="mt-3 text-sm text-cream-100/60">
-              No spam — just one note when we open up.{" "}
+          <div className="mt-8 space-y-5">
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/signin"
+                className="rounded-full bg-gold-400 px-6 py-3 font-semibold text-maroon-950 transition hover:bg-gold-300"
+              >
+                Sign in
+              </Link>
               <Link
                 href="/app"
-                className="font-medium text-gold-200 underline-offset-4 hover:underline"
+                className="rounded-full border border-gold-300/40 bg-white/5 px-6 py-3 font-semibold text-cream-50 transition hover:bg-white/10"
               >
-                Or try the early build →
+                Continue as guest →
               </Link>
-            </p>
+            </div>
+            <div>
+              <WaitlistForm />
+              <p className="mt-3 text-sm text-cream-100/60">
+                No spam — just one note when we open up.
+              </p>
+            </div>
           </div>
         </div>
 
