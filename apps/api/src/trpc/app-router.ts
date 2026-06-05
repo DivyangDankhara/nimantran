@@ -1,5 +1,7 @@
 import { createBatchesRouter } from "../modules/batches/batches.router";
 import type { BatchesService } from "../modules/batches/batches.service";
+import { createEphemeralRouter } from "../modules/batches/ephemeral.router";
+import type { EphemeralService } from "../modules/batches/ephemeral.service";
 import { createEditorRouter } from "../modules/editor/editor.router";
 import type { EditorService } from "../modules/editor/editor.service";
 import { createGuestsRouter } from "../modules/guests/guests.router";
@@ -14,6 +16,7 @@ export interface AppRouterDeps {
   editor: EditorService;
   guests: GuestsService;
   batches: BatchesService;
+  ephemeral: EphemeralService;
 }
 
 export function createAppRouter(deps: AppRouterDeps) {
@@ -24,6 +27,7 @@ export function createAppRouter(deps: AppRouterDeps) {
     editor: createEditorRouter(deps.editor),
     guests: createGuestsRouter(deps.guests),
     batches: createBatchesRouter(deps.batches),
+    ephemeral: createEphemeralRouter(deps.ephemeral),
   });
 }
 

@@ -1,9 +1,13 @@
 import type { Readable } from "node:stream";
 import { createDbClient, type Database } from "@nimantran/db";
+import IORedis from "ioredis";
 import { Client as MinioClient } from "minio";
 import { env } from "./env";
 
 export const db: Database = createDbClient(env.DATABASE_URL);
+
+/** Redis client for ephemeral progress writes (separate from the BullMQ connection). */
+export const redis = new IORedis(env.REDIS_URL);
 
 const minioUrl = new URL(env.MINIO_ENDPOINT);
 export const minio = new MinioClient({

@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { migrateLocalToAccount } from "@/lib/data/migrate";
 import { signIn, signOut, signUp, useSession } from "@/lib/auth-client";
 
 /** Reads an error message from a Better Auth call result (loosely typed across methods). */
@@ -15,33 +17,60 @@ function authErrorMessage(res: unknown): string | null {
 /** Minimal auth UI: email sign-up / sign-in. Not signing in = working locally (docs/engineering/03). */
 export function AuthPanel() {
   const { data: session, isPending } = useSession();
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(action: () => Promise<unknown>) {
+  /** Sign in/up, then migrate any local guest draft into the new account. */
+  async function authenticate(action: () => Promise<unknown>) {
     setBusy(true);
     setError(null);
+    setStatus(null);
     const message = authErrorMessage(await action());
-    if (message) setError(message);
+    if (message) {
+      setError(message);
+      setBusy(false);
+      return;
+    }
+    try {
+      setStatus("Saving your draft…");
+      const newProjectId = await migrateLocalToAccount();
+      if (newProjectId) router.push(`/app/projects/${newProjectId}`);
+    } catch (e) {
+      setError(
+        e instanceof Error
+          ? `Signed in, but saving your draft failed: ${e.message}`
+          : "Signed in, but saving your draft failed.",
+      );
+    } finally {
+      setBusy(false);
+      setStatus(null);
+    }
+  }
+
+  async function doSignOut() {
+    setBusy(true);
+    setError(null);
+    await signOut();
     setBusy(false);
   }
 
-  if (isPending) return <p className="text-gray-500">Loading session…</p>;
+  if (isPending) return <p className="text-stone-500">Loading session…</p>;
 
   if (session?.user) {
     const u = session.user;
-    const label = u.email ?? u.name;
     return (
-      <div className="rounded border p-4">
-        <p>
-          Signed in as <strong>{label}</strong>.
+      <div className="rounded-lg border border-cream-300 p-4">
+        <p className="text-stone-700">
+          Signed in as <strong className="text-maroon-900">{u.email ?? u.name}</strong>.
         </p>
         <button
-          className="mt-2 rounded bg-gray-800 px-3 py-1 text-white disabled:opacity-50"
+          className="mt-2 rounded-lg bg-stone-800 px-3 py-1.5 text-sm text-white disabled:opacity-50"
           disabled={busy}
-          onClick={() => void run(() => signOut())}
+          onClick={() => void doSignOut()}
         >
           Sign out
         </button>
@@ -50,49 +79,53 @@ export function AuthPanel() {
   }
 
   return (
-    <div className="space-y-3 rounded border p-4">
-      <p className="text-sm text-stone-600">Sign in to save your work and generate PDFs.</p>
+    <div className="space-y-3 rounded-lg border border-cream-300 p-4">
+      <p className="text-sm text-stone-600">
+        Sign in to save your work to your account and generate print-ready PDFs.
+      </p>
 
       <form
         className="space-y-2"
         onSubmit={(e) => {
           e.preventDefault();
-          void run(() => signIn.email({ email, password }));
+          void authenticate(() => signIn.email({ email, password }));
         }}
       >
         <input
-          className="block w-full rounded border px-2 py-1"
+          className="block w-full rounded-lg border border-cream-300 px-3 py-2 text-sm outline-none focus:border-gold-400 focus:ring-2 focus:ring-gold-400/30"
           placeholder="email"
+          type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
         <input
-          className="block w-full rounded border px-2 py-1"
+          className="block w-full rounded-lg border border-cream-300 px-3 py-2 text-sm outline-none focus:border-gold-400 focus:ring-2 focus:ring-gold-400/30"
           type="password"
           placeholder="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           <button
-            className="rounded bg-blue-600 px-3 py-1 text-white disabled:opacity-50"
+            className="rounded-lg bg-maroon-800 px-4 py-2 text-sm font-medium text-cream-50 hover:bg-maroon-700 disabled:opacity-50"
             disabled={busy}
             type="submit"
           >
             Sign in
           </button>
           <button
-            className="rounded bg-blue-500 px-3 py-1 text-white disabled:opacity-50"
+            className="rounded-lg border border-cream-300 px-4 py-2 text-sm font-medium text-maroon-800 hover:bg-cream-100 disabled:opacity-50"
             disabled={busy}
             type="button"
-            onClick={() => void run(() => signUp.email({ email, password, name: email }))}
+            onClick={() => void authenticate(() => signUp.email({ email, password, name: email }))}
           >
             Sign up
           </button>
+          {status && <span className="text-xs text-stone-400">{status}</span>}
         </div>
       </form>
 
-      {error && <p className="text-red-600">{error}</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
   );
 }

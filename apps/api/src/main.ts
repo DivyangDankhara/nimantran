@@ -9,6 +9,7 @@ import { AppModule } from "./app.module";
 import { auth } from "./auth/auth";
 import { loadEnv } from "./config/env";
 import { BatchesService } from "./modules/batches/batches.service";
+import { EphemeralService } from "./modules/batches/ephemeral.service";
 import { EditorService } from "./modules/editor/editor.service";
 import { GuestsService } from "./modules/guests/guests.service";
 import { ProjectsService } from "./modules/projects/projects.service";
@@ -44,6 +45,7 @@ async function bootstrap(): Promise<void> {
     editor: app.get(EditorService),
     guests: app.get(GuestsService),
     batches: app.get(BatchesService),
+    ephemeral: app.get(EphemeralService),
   });
   expressApp.use("/trpc", createExpressMiddleware({ router: appRouter, createContext }));
 
