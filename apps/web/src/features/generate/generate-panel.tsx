@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { BatchDto } from "@nimantran/contracts";
+import { fetchEphemeralStatus, startEphemeralGenerate } from "@/lib/data/ephemeral-generate";
 import { useGuestsList } from "@/lib/data/hooks";
 import { useProjectData } from "@/lib/data/project-data";
 import { useTRPC } from "@/lib/trpc";
@@ -24,22 +25,89 @@ export function GeneratePanel({ projectId }: { projectId: string }) {
   const guests = useGuestsList(projectId);
   const guestCount = guests.data?.guests.length ?? 0;
 
-  if (data.mode === "local") return <GuestGenerateNotice guestCount={guestCount} />;
+  if (data.mode === "local") return <GuestGenerate guestCount={guestCount} />;
   return <RemoteGenerate projectId={projectId} guestCount={guestCount} />;
 }
 
-function GuestGenerateNotice({ guestCount }: { guestCount: number }) {
+/** Guest flow: render on the server ephemerally (nothing saved) and download the ZIP. */
+function GuestGenerate({ guestCount }: { guestCount: number }) {
+  const [batchId, setBatchId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const start = useMutation({
+    mutationFn: () => startEphemeralGenerate(),
+    onSuccess: (r) => {
+      setError(null);
+      setBatchId(r.batchId);
+    },
+    onError: (e) => setError(e instanceof Error ? e.message : "Could not start generation."),
+  });
+
+  const status = useQuery({
+    queryKey: ["ephemeral-status", batchId],
+    queryFn: () => fetchEphemeralStatus(batchId ?? ""),
+    enabled: batchId !== null,
+    refetchInterval: (q) => (q.state.data?.status === "running" ? 1500 : false),
+  });
+
+  const s = status.data ?? null;
+  const pct = s && s.total > 0 ? Math.round(((s.rendered + s.failed) / s.total) * 100) : 0;
+
   return (
-    <div className="space-y-3 rounded-xl border border-cream-300 bg-cream-50 p-5">
-      <p className="font-medium text-maroon-900">Generate print-ready PDFs</p>
-      <p className="text-sm text-stone-600">
-        You&apos;re working locally, so your design and {guestCount} guest
-        {guestCount === 1 ? "" : "s"} live only on this device. Rendering the print-ready CMYK PDFs
-        runs on the server — <strong>sign in</strong> to generate, and your work is saved to your
-        account first.
-      </p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-4">
+        <button
+          onClick={() => start.mutate()}
+          disabled={start.isPending || guestCount === 0 || s?.status === "running"}
+          className="rounded-lg bg-maroon-700 px-5 py-2.5 text-sm font-medium text-cream-50 transition hover:bg-maroon-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {start.isPending
+            ? "Starting…"
+            : `Generate ${String(guestCount)} invitation${guestCount === 1 ? "" : "s"}`}
+        </button>
+        <span className="text-xs text-stone-500">
+          Renders on the server without saving — download the ZIP when it&apos;s ready.
+        </span>
+      </div>
+
+      {error && (
+        <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {s && (
+        <div className="rounded-lg border border-maroon-300 bg-cream-50 px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium text-maroon-900">
+              {s.status === "completed" ? "Ready" : s.status === "failed" ? "Failed" : "Rendering…"}
+            </span>
+            <span className="text-xs text-stone-500">
+              {s.rendered}/{s.total} rendered
+              {s.failed > 0 ? ` · ${String(s.failed)} failed` : ""}
+            </span>
+          </div>
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-cream-200">
+            <div
+              className={`h-full transition-all ${s.status === "failed" ? "bg-red-400" : "bg-maroon-600"}`}
+              style={{ width: `${String(pct)}%` }}
+            />
+          </div>
+          {s.downloadUrl && (
+            <a
+              href={s.downloadUrl}
+              download
+              className="mt-3 inline-block rounded-lg bg-gold-600 px-4 py-2 text-sm font-medium text-maroon-950 transition hover:bg-gold-500"
+            >
+              Download ZIP
+            </a>
+          )}
+        </div>
+      )}
+
       <p className="text-xs text-stone-400">
-        One-tap guest generation (no account) is coming soon.
+        These PDFs are temporary — download them now; they aren&apos;t saved to any account and are
+        deleted automatically. Sign in if you want your work and history kept.
       </p>
     </div>
   );

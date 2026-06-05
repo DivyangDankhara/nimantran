@@ -4,6 +4,7 @@ import { z } from "zod";
 export const QUEUE = {
   renderGuest: "render-guest",
   packageZip: "package-zip",
+  renderEphemeral: "render-ephemeral",
 } as const;
 
 /** One render job per guest per batch. The idempotency key doubles as the BullMQ jobId. */

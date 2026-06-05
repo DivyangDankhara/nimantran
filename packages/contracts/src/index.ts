@@ -20,4 +20,5 @@ export type PaginationInput = z.infer<typeof paginationInputSchema>;
 export * from "./project.schema";
 export * from "./guest.schema";
 export * from "./batch.schema";
+export * from "./ephemeral.schema";
 export * from "./jobs";
