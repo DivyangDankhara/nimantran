@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "guest_columns" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -49,6 +49,31 @@ export class ProjectsService {
     if (!deleted) throw new NotFoundError("Project not found");
     return { id };
   }
+
+  /** Guest-spreadsheet columns, ownership-checked. */
+  async getGuestColumns(userId: string, id: string): Promise<string[]> {
+    await this.byId(userId, id); // ownership
+    return this.repo.getGuestColumns(id);
+  }
+
+  async setGuestColumns(userId: string, id: string, columns: string[]): Promise<string[]> {
+    await this.byId(userId, id); // ownership
+    return this.repo.setGuestColumns(id, cleanColumns(columns));
+  }
+}
+
+/** Trim, drop blanks, and de-duplicate while preserving order. */
+export function cleanColumns(columns: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const c of columns) {
+    const trimmed = c.trim();
+    if (trimmed && !seen.has(trimmed)) {
+      seen.add(trimmed);
+      out.push(trimmed);
+    }
+  }
+  return out;
 }
 
 function toDto(p: Project): ProjectDto {

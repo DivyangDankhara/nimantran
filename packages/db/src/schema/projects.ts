@@ -1,4 +1,4 @@
-import { boolean, index, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { timestamps } from "./_columns";
 
@@ -17,6 +17,8 @@ export const projects = pgTable(
     name: text("name").notNull(),
     iccProfile: text("icc_profile").notNull().default("FOGRA39"),
     isPersistent: boolean("is_persistent").notNull().default(false),
+    /** Ordered column names for the project's guest spreadsheet (independent of the card fields). */
+    guestColumns: jsonb("guest_columns").$type<string[]>().notNull().default([]),
     ...timestamps,
   },
   (t) => [index("projects_user_id_idx").on(t.userId)],

@@ -38,7 +38,7 @@ export function PreviewPanel({ projectId }: { projectId: string }) {
     );
   }
 
-  const list = guests.data ?? [];
+  const list = guests.data?.guests ?? [];
   const selected = list.find((g) => g.id === guestId) ?? list[0] ?? null;
 
   return (

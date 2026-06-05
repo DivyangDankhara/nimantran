@@ -30,6 +30,13 @@ export type GuestInput = z.infer<typeof guestInputSchema>;
 
 export const guestsListInputSchema = z.object({ projectId: z.string().min(1) }).strict();
 
+/** The guest spreadsheet: ordered columns + the rows. Columns are stored per project. */
+export const guestsListResultSchema = z.object({
+  columns: z.array(z.string()),
+  guests: z.array(guestDtoSchema),
+});
+export type GuestsListResult = z.infer<typeof guestsListResultSchema>;
+
 export const upsertGuestInputSchema = z
   .object({ projectId: z.string().min(1), guest: guestInputSchema })
   .strict();
@@ -38,10 +45,16 @@ export const deleteGuestInputSchema = z
   .object({ projectId: z.string().min(1), guestId: z.string().min(1) })
   .strict();
 
-/** Bulk import (from a parsed CSV/XLSX). */
+/** Set the ordered column list for the project's guest spreadsheet (add/rename/reorder/remove). */
+export const setGuestColumnsInputSchema = z
+  .object({ projectId: z.string().min(1), columns: z.array(z.string()).max(100) })
+  .strict();
+
+/** Bulk import from a parsed CSV/XLSX — columns are the file headers; rows import as-is. */
 export const importGuestsInputSchema = z
   .object({
     projectId: z.string().min(1),
+    columns: z.array(z.string()).max(100).default([]),
     guests: z
       .array(
         z.object({
@@ -49,8 +62,7 @@ export const importGuestsInputSchema = z
           language: guestLanguageSchema.default("en"),
         }),
       )
-      .min(1)
-      .max(2000),
+      .max(5000),
   })
   .strict();
 export type ImportGuestsInput = z.infer<typeof importGuestsInputSchema>;
