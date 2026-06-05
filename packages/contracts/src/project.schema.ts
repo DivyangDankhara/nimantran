@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { batchStatusSchema } from "./batch.schema";
 
 /** Input to create a project. Shared by web (form) and api (tRPC input). */
 export const createProjectInputSchema = z
@@ -30,3 +31,24 @@ export const projectDtoSchema = z.object({
 });
 
 export type ProjectDto = z.infer<typeof projectDtoSchema>;
+
+/** A compact summary of a project's most recent generation, for the dashboard. */
+export const lastBatchSummarySchema = z.object({
+  id: z.string(),
+  status: batchStatusSchema,
+  totalCount: z.number().int(),
+  createdAt: z.string(),
+});
+
+/** A project enriched with dashboard stats: page/guest counts, a thumbnail, and last generation. */
+export const projectOverviewDtoSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  createdAt: z.string(),
+  pageCount: z.number().int(),
+  guestCount: z.number().int(),
+  thumbnailUrl: z.string().nullable(),
+  lastBatch: lastBatchSummarySchema.nullable(),
+});
+
+export type ProjectOverviewDto = z.infer<typeof projectOverviewDtoSchema>;

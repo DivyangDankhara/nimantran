@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import type { CreateProjectInput, ProjectDto } from "@nimantran/contracts";
+import type { CreateProjectInput, ProjectDto, ProjectOverviewDto } from "@nimantran/contracts";
 import type { Project } from "@nimantran/db";
 import { NotFoundError } from "../../common/errors";
+import { StorageService } from "../storage/storage.service";
 import { ProjectsRepository } from "./projects.repository";
 
 /**
@@ -11,11 +12,37 @@ import { ProjectsRepository } from "./projects.repository";
  */
 @Injectable()
 export class ProjectsService {
-  constructor(private readonly repo: ProjectsRepository) {}
+  constructor(
+    private readonly repo: ProjectsRepository,
+    private readonly storage: StorageService,
+  ) {}
 
   async list(userId: string): Promise<ProjectDto[]> {
     const rows = await this.repo.listByOwner(userId);
     return rows.map(toDto);
+  }
+
+  /** Projects enriched with dashboard stats (counts, thumbnail, last generation). */
+  async overview(userId: string): Promise<ProjectOverviewDto[]> {
+    const rows = await this.repo.overview(userId);
+    return Promise.all(
+      rows.map(async (r) => ({
+        id: r.project.id,
+        name: r.project.name,
+        createdAt: r.project.createdAt.toISOString(),
+        pageCount: r.pageCount,
+        guestCount: r.guestCount,
+        thumbnailUrl: r.thumbnailKey ? await this.storage.presignedDownload(r.thumbnailKey) : null,
+        lastBatch: r.lastBatch
+          ? {
+              id: r.lastBatch.id,
+              status: r.lastBatch.status,
+              totalCount: r.lastBatch.totalCount,
+              createdAt: r.lastBatch.createdAt.toISOString(),
+            }
+          : null,
+      })),
+    );
   }
 
   async byId(userId: string, id: string): Promise<ProjectDto> {

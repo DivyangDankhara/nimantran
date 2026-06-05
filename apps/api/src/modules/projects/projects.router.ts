@@ -14,6 +14,7 @@ import type { ProjectsService } from "./projects.service";
 export function createProjectsRouter(projects: ProjectsService) {
   return router({
     list: protectedProcedure.query(({ ctx }) => projects.list(ctx.userId)),
+    overview: protectedProcedure.query(({ ctx }) => projects.overview(ctx.userId)),
     byId: protectedProcedure
       .input(projectIdInputSchema)
       .query(({ ctx, input }) => projects.byId(ctx.userId, input.id)),
