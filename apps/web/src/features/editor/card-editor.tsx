@@ -1,11 +1,11 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type Konva from "konva";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Image as KonvaImage, Layer, Rect, Stage, Text, Transformer } from "react-konva";
 import type { Card, TemplateField } from "@nimantran/manifest";
-import { useTRPC } from "@/lib/trpc";
+import { useSaveManifest } from "@/lib/data/hooks";
+import type { EditorCard } from "@/lib/data/project-data";
 import {
   CARD_PRESETS,
   FONT_GROUPS,
@@ -19,8 +19,6 @@ import {
 import { useCanvasFontsReady } from "./use-canvas-fonts";
 
 const FIELD_KEYS = ["guest_name", "family", "date", "venue", "honorific"];
-
-export type CardDto = { id: string; name: string; manifest: Card; backgroundUrl: string | null };
 
 /** Loads an <img> for Konva (display only — no crossOrigin needed). */
 function useImage(src: string | null): HTMLImageElement | null {
@@ -40,8 +38,7 @@ function useImage(src: string | null): HTMLImageElement | null {
 }
 
 /** The Konva template editor: background + draggable/resizable bound fields, persisted to the manifest. */
-export function CardEditor({ projectId, card }: { projectId: string; card: CardDto }) {
-  const trpc = useTRPC();
+export function CardEditor({ projectId, card }: { projectId: string; card: EditorCard }) {
   const [manifest, setManifest] = useState<Card>(card.manifest);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const bgImage = useImage(card.backgroundUrl);
@@ -72,13 +69,7 @@ export function CardEditor({ projectId, card }: { projectId: string; card: CardD
     tr.getLayer()?.batchDraw();
   }, [selectedId, manifest.fields.length, stageW, stageH]);
 
-  const queryClient = useQueryClient();
-  const save = useMutation(
-    trpc.editor.saveManifest.mutationOptions({
-      onSuccess: () =>
-        queryClient.invalidateQueries({ queryKey: trpc.editor.load.queryKey({ projectId }) }),
-    }),
-  );
+  const save = useSaveManifest(projectId);
   const selected = manifest.fields.find((f) => f.id === selectedId) ?? null;
 
   function patchField(id: string, patch: (f: TemplateField) => TemplateField) {
@@ -229,7 +220,7 @@ export function CardEditor({ projectId, card }: { projectId: string; card: CardD
             + Add field
           </button>
           <button
-            onClick={() => save.mutate({ projectId, cardId: card.id, manifest })}
+            onClick={() => save.mutate({ cardId: card.id, manifest })}
             disabled={save.isPending}
             className="rounded-lg bg-gold-400 px-4 py-2 text-sm font-semibold text-maroon-950 hover:bg-gold-300 disabled:opacity-50"
           >

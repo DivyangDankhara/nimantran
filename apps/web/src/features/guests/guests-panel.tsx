@@ -1,33 +1,33 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import type { GuestDto } from "@nimantran/contracts";
-import { useTRPC } from "@/lib/trpc";
+import {
+  useDeleteGuest,
+  useGuestsList,
+  useImportGuests,
+  useSetColumns,
+  useUpsertGuest,
+} from "@/lib/data/hooks";
 import { parseGuestFile } from "./parse";
 
 /**
  * Standalone guest spreadsheet — independent of the card's bound fields. Import a CSV/XLSX as-is
  * (headers become columns, no mapping), add columns/rows, edit cells inline, and select a guest.
+ * Reads/writes through the active data source (local for guests, server for signed-in).
  */
 export function GuestsPanel({ projectId }: { projectId: string }) {
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-  const list = useQuery(trpc.guests.list.queryOptions({ projectId }));
+  const list = useGuestsList(projectId);
   const fileRef = useRef<HTMLInputElement>(null);
   // Accumulates the latest cell values per guest so rapid edits merge (avoids lost updates).
   const draftRef = useRef<Map<string, Record<string, string>>>(new Map());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: trpc.guests.list.queryKey({ projectId }) });
-  const onSuccess = () => void invalidate();
-
-  const setColumns = useMutation(trpc.guests.setColumns.mutationOptions({ onSuccess }));
-  const upsert = useMutation(trpc.guests.upsert.mutationOptions({ onSuccess }));
-  const remove = useMutation(trpc.guests.delete.mutationOptions({ onSuccess }));
-  const importGuests = useMutation(trpc.guests.import.mutationOptions({ onSuccess }));
+  const setColumns = useSetColumns(projectId);
+  const upsert = useUpsertGuest(projectId);
+  const remove = useDeleteGuest(projectId);
+  const importGuests = useImportGuests(projectId);
 
   const columns = list.data?.columns ?? [];
   const guests = list.data?.guests ?? [];
@@ -43,16 +43,16 @@ export function GuestsPanel({ projectId }: { projectId: string }) {
       return;
     }
     setError(null);
-    setColumns.mutate({ projectId, columns: [...columns, name] });
+    setColumns.mutate([...columns, name]);
   }
 
   function removeColumn(col: string) {
     if (!window.confirm(`Remove the "${col}" column? (its values stay stored but hidden)`)) return;
-    setColumns.mutate({ projectId, columns: columns.filter((c) => c !== col) });
+    setColumns.mutate(columns.filter((c) => c !== col));
   }
 
   function addRow() {
-    upsert.mutate({ projectId, guest: { fieldValues: {}, language: "en" } });
+    upsert.mutate({ fieldValues: {}, language: "en" });
   }
 
   function commitCell(guest: GuestDto, col: string, value: string) {
@@ -60,10 +60,7 @@ export function GuestsPanel({ projectId }: { projectId: string }) {
     if ((base[col] ?? "") === value) return;
     const next = { ...base, [col]: value };
     draftRef.current.set(guest.id, next);
-    upsert.mutate({
-      projectId,
-      guest: { id: guest.id, fieldValues: next, language: guest.language },
-    });
+    upsert.mutate({ id: guest.id, fieldValues: next, language: guest.language });
   }
 
   function onPickFile(file: File) {
@@ -77,7 +74,7 @@ export function GuestsPanel({ projectId }: { projectId: string }) {
           setError("No data found in that file.");
           return;
         }
-        importGuests.mutate({ projectId, columns: parsed.headers, guests: rows });
+        importGuests.mutate({ columns: parsed.headers, guests: rows });
       })
       .catch((e: unknown) =>
         setError(e instanceof Error ? e.message : "Could not read that file."),
@@ -132,7 +129,7 @@ export function GuestsPanel({ projectId }: { projectId: string }) {
         <p className="text-stone-500">Loading guests…</p>
       ) : list.error ? (
         <p className="rounded-lg border border-cream-300 bg-cream-100 px-4 py-3 text-sm text-stone-600">
-          Start a session to manage guests.
+          {list.error.message}
         </p>
       ) : columns.length === 0 && guests.length === 0 ? (
         <p className="rounded-lg border border-dashed border-cream-300 px-4 py-8 text-center text-stone-500">
@@ -190,7 +187,7 @@ export function GuestsPanel({ projectId }: { projectId: string }) {
                       onClick={() => {
                         if (window.confirm("Delete this guest?")) {
                           if (selectedId === g.id) setSelectedId(null);
-                          remove.mutate({ projectId, guestId: g.id });
+                          remove.mutate(g.id);
                         }
                       }}
                       className="text-red-600 hover:underline"

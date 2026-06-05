@@ -1,8 +1,7 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { useTRPC } from "@/lib/trpc";
+import { useProjectData } from "@/lib/data/project-data";
 import { rasterizePdf } from "./parse-pdf";
 
 /** A flat image is a single 5" page; PDF pages carry their own physical size. */
@@ -33,8 +32,8 @@ function readImageSize(file: File): Promise<{ width: number; height: number }> {
 
 /**
  * Uploads an invitation template — a flat image (1 page) or a multi-page PDF (one card per page).
- * PDF pages are rasterized to print-resolution backgrounds in the browser, then each page is
- * uploaded via a presigned URL and recorded as a card.
+ * PDF pages are rasterized to print-resolution backgrounds in the browser, then handed to the active
+ * data source (local for guests, server for signed-in) which stores each page and records the cards.
  */
 export function TemplateUploader({
   projectId,
@@ -45,13 +44,10 @@ export function TemplateUploader({
   onUploaded: () => void;
   onCancel?: () => void;
 }) {
-  const trpc = useTRPC();
+  const data = useProjectData();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  const createUploadUrl = useMutation(trpc.editor.createUploadUrl.mutationOptions());
-  const setPages = useMutation(trpc.editor.setPages.mutationOptions());
 
   async function imageAsPage(file: File): Promise<PendingPage[]> {
     const { width, height } = await readImageSize(file);
@@ -74,16 +70,7 @@ export function TemplateUploader({
       for (let i = 0; i < pages.length; i++) {
         setStatus(`Uploading page ${String(i + 1)} of ${String(pages.length)}…`);
         const page = pages[i]!;
-        const { uploadUrl, objectKey } = await createUploadUrl.mutateAsync({
-          projectId,
-          contentType: page.contentType,
-        });
-        const put = await fetch(uploadUrl, {
-          method: "PUT",
-          body: page.blob,
-          headers: { "content-type": page.contentType },
-        });
-        if (!put.ok) throw new Error(`Upload failed (${String(put.status)}).`);
+        const { objectKey } = await data.uploadBackground(projectId, page.blob, page.contentType);
         uploaded.push({
           objectKey,
           widthMm: page.widthMm,
@@ -93,7 +80,7 @@ export function TemplateUploader({
       }
 
       setStatus("Saving template…");
-      await setPages.mutateAsync({ projectId, pages: uploaded });
+      await data.setPages(projectId, uploaded);
       onUploaded();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed.");

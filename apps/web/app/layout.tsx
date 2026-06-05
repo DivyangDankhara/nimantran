@@ -6,6 +6,7 @@ import {
   Noto_Serif_Gujarati,
 } from "next/font/google";
 import type { ReactNode } from "react";
+import { ProjectDataProvider } from "@/lib/data/provider";
 import { TRPCReactProvider } from "@/lib/trpc";
 import "@/lib/indic-fonts";
 import "./globals.css";
@@ -50,7 +51,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${serif.variable} ${sans.variable} ${gujarati.variable} ${devanagari.variable}`}
     >
       <body className="bg-cream-50 font-sans text-stone-800 antialiased">
-        <TRPCReactProvider>{children}</TRPCReactProvider>
+        <TRPCReactProvider>
+          <ProjectDataProvider>{children}</ProjectDataProvider>
+        </TRPCReactProvider>
       </body>
     </html>
   );
