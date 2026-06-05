@@ -7,13 +7,13 @@ import { StorageService } from "../storage/storage.service";
 import { EditorRepository } from "./editor.repository";
 import type { CardDto, EditorStateDto } from "./editor.schema";
 
-/** A sensible default physical card width (5") — height follows the uploaded image's aspect. */
-const DEFAULT_CARD_WIDTH_MM = 127;
+const round2 = (v: number) => Math.round(v * 100) / 100;
 
 /**
  * Orchestrates the template editor. Ownership is enforced by delegating to ProjectsService
- * (a project the caller doesn't own reads as not-found). The manifest is validated against
- * the canonical card schema before it is stored (docs/engineering/04/05).
+ * (a project the caller doesn't own reads as not-found). A template is an ordered set of cards
+ * (one per uploaded page); the manifest is validated against the canonical card schema before it
+ * is stored (docs/engineering/04/05).
  */
 @Injectable()
 export class EditorService {
@@ -29,8 +29,8 @@ export class EditorService {
 
   async load(userId: string, projectId: string): Promise<EditorStateDto> {
     await this.assertOwned(userId, projectId);
-    const card = await this.repo.findCardByProject(projectId);
-    return { projectId, card: card ? await this.toDto(card.manifest) : null };
+    const cards = await this.repo.listCardsByProject(projectId);
+    return { projectId, cards: await Promise.all(cards.map((c) => this.toDto(c.manifest))) };
   }
 
   async createUploadUrl(
@@ -43,36 +43,30 @@ export class EditorService {
     return { uploadUrl, objectKey };
   }
 
-  async setBackground(
+  /** Replace the template's cards with the uploaded pages (one card per page). */
+  async setPages(
     userId: string,
     projectId: string,
-    input: { objectKey: string; naturalWidth: number; naturalHeight: number },
-  ): Promise<CardDto> {
+    pages: { objectKey: string; widthMm: number; heightMm: number; name: string }[],
+  ): Promise<EditorStateDto> {
     await this.assertOwned(userId, projectId);
     const templateId = await this.repo.ensureTemplate(projectId);
-    const existing = await this.repo.findCardByProject(projectId);
+    await this.repo.deleteCardsByTemplate(templateId);
 
-    const width = DEFAULT_CARD_WIDTH_MM;
-    const height = Math.round(width * (input.naturalHeight / input.naturalWidth) * 100) / 100;
-
-    const manifest: Card = cardSchema.parse(
-      existing
-        ? { ...existing.manifest, backgroundKey: input.objectKey, size: { width, height } }
-        : {
-            id: randomUUID(),
-            name: "Main invitation",
-            backgroundKey: input.objectKey,
-            size: { width, height },
-            bleedMm: 3,
-            fields: [],
-          },
-    );
-
-    const card = existing
-      ? await this.repo.updateCard(existing.id, manifest)
-      : await this.repo.insertCard(templateId, manifest);
-    if (!card) throw new Error("failed to persist card");
-    return this.toDto(card.manifest);
+    const cards: CardDto[] = [];
+    for (const [index, page] of pages.entries()) {
+      const manifest: Card = cardSchema.parse({
+        id: randomUUID(),
+        name: page.name,
+        backgroundKey: page.objectKey,
+        size: { width: round2(page.widthMm), height: round2(page.heightMm) },
+        bleedMm: 3,
+        fields: [],
+      });
+      const row = await this.repo.insertCard(templateId, manifest, index);
+      cards.push(await this.toDto(row.manifest));
+    }
+    return { projectId, cards };
   }
 
   async saveManifest(
@@ -81,8 +75,8 @@ export class EditorService {
     input: { cardId: string; manifest: Card },
   ): Promise<CardDto> {
     await this.assertOwned(userId, projectId);
-    const existing = await this.repo.findCardByProject(projectId);
-    if (!existing || existing.id !== input.cardId) throw new NotFoundError("Card not found");
+    const existing = await this.repo.findCardOwned(projectId, input.cardId);
+    if (!existing) throw new NotFoundError("Card not found");
 
     const manifest: Card = cardSchema.parse({ ...input.manifest, id: existing.id });
     const card = await this.repo.updateCard(existing.id, manifest);

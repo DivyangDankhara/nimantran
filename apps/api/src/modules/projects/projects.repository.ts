@@ -47,4 +47,22 @@ export class ProjectsRepository {
       .returning({ id: schema.projects.id });
     return rows.length > 0;
   }
+
+  async getGuestColumns(projectId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ columns: schema.projects.guestColumns })
+      .from(schema.projects)
+      .where(eq(schema.projects.id, projectId))
+      .limit(1);
+    return rows[0]?.columns ?? [];
+  }
+
+  async setGuestColumns(projectId: string, columns: string[]): Promise<string[]> {
+    const rows = await this.db
+      .update(schema.projects)
+      .set({ guestColumns: columns, updatedAt: new Date() })
+      .where(eq(schema.projects.id, projectId))
+      .returning({ columns: schema.projects.guestColumns });
+    return rows[0]?.columns ?? [];
+  }
 }

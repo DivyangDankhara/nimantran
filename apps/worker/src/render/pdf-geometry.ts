@@ -22,3 +22,15 @@ export async function setPdfBoxes(pdfBytes: Buffer, card: Card): Promise<Buffer>
   const out = await doc.save();
   return Buffer.from(out);
 }
+
+/** Concatenate per-card PDFs (each already boxed) into one multi-page PDF, preserving page boxes. */
+export async function mergePdfs(pdfs: Buffer[]): Promise<Buffer> {
+  if (pdfs.length === 1) return pdfs[0]!;
+  const out = await PDFDocument.create();
+  for (const bytes of pdfs) {
+    const src = await PDFDocument.load(bytes);
+    const pages = await out.copyPages(src, src.getPageIndices());
+    for (const p of pages) out.addPage(p);
+  }
+  return Buffer.from(await out.save());
+}

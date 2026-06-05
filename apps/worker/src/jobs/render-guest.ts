@@ -3,7 +3,7 @@ import type { Job } from "bullmq";
 import { getObjectBuffer, putObject } from "../clients";
 import {
   getRenderJob,
-  loadCard,
+  loadCards,
   loadGuest,
   markRenderJob,
   recomputeBatchCounts,
@@ -11,7 +11,7 @@ import {
 } from "../db-ops";
 import { buildCardHtml } from "../render/html";
 import { toCmyk } from "../render/cmyk";
-import { setPdfBoxes } from "../render/pdf-geometry";
+import { mergePdfs, setPdfBoxes } from "../render/pdf-geometry";
 import { renderHtmlToPdf } from "../render/render-pdf";
 import { zipQueue } from "../queues";
 
@@ -29,19 +29,24 @@ export async function processRenderGuest(job: Job): Promise<void> {
 
   let success = false;
   try {
-    const card = await loadCard(payload.projectId);
-    if (!card) throw new Error("Project has no card/template to render");
+    const cards = await loadCards(payload.projectId);
+    if (cards.length === 0) throw new Error("Project has no template pages to render");
     const guest = await loadGuest(payload.guestId);
     const values = guest?.fieldValues ?? {};
 
-    const background = await getObjectBuffer(card.manifest.backgroundKey);
-    const html = buildCardHtml(card.manifest, values, bufferToDataUri(background));
-    const fullW = card.manifest.size.width + card.manifest.bleedMm * 2;
-    const fullH = card.manifest.size.height + card.manifest.bleedMm * 2;
+    // Render each page (card) to its own boxed PDF, then merge into one multi-page document.
+    const pagePdfs: Buffer[] = [];
+    for (const card of cards) {
+      const background = await getObjectBuffer(card.manifest.backgroundKey);
+      const html = buildCardHtml(card.manifest, values, bufferToDataUri(background));
+      const fullW = card.manifest.size.width + card.manifest.bleedMm * 2;
+      const fullH = card.manifest.size.height + card.manifest.bleedMm * 2;
+      const rendered = await renderHtmlToPdf(html, fullW, fullH);
+      pagePdfs.push(await setPdfBoxes(rendered, card.manifest));
+    }
 
-    let pdf = await renderHtmlToPdf(html, fullW, fullH);
-    pdf = await setPdfBoxes(pdf, card.manifest);
-    pdf = await toCmyk(pdf);
+    const merged = await mergePdfs(pagePdfs);
+    const pdf = await toCmyk(merged);
 
     const key = `projects/${payload.projectId}/batches/${payload.batchId}/${payload.guestId}.pdf`;
     await putObject(key, pdf, "application/pdf");

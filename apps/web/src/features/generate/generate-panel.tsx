@@ -53,7 +53,7 @@ export function GeneratePanel({ projectId }: { projectId: string }) {
     }),
   );
 
-  const guestCount = guests.data?.length ?? 0;
+  const guestCount = guests.data?.guests.length ?? 0;
   const active = status.data ?? null;
   const history = (batches.data ?? []).filter((b) => b.id !== active?.id);
 

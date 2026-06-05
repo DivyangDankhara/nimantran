@@ -3,7 +3,7 @@ import {
   createUploadUrlInputSchema,
   editorProjectInputSchema,
   saveManifestInputSchema,
-  setBackgroundInputSchema,
+  setTemplatePagesInputSchema,
 } from "./editor.schema";
 import type { EditorService } from "./editor.service";
 
@@ -16,13 +16,9 @@ export function createEditorRouter(editor: EditorService) {
     createUploadUrl: guestProcedure
       .input(createUploadUrlInputSchema)
       .mutation(({ ctx, input }) => editor.createUploadUrl(ctx.userId, input.projectId)),
-    setBackground: guestProcedure.input(setBackgroundInputSchema).mutation(({ ctx, input }) =>
-      editor.setBackground(ctx.userId, input.projectId, {
-        objectKey: input.objectKey,
-        naturalWidth: input.naturalWidth,
-        naturalHeight: input.naturalHeight,
-      }),
-    ),
+    setPages: guestProcedure
+      .input(setTemplatePagesInputSchema)
+      .mutation(({ ctx, input }) => editor.setPages(ctx.userId, input.projectId, input.pages)),
     saveManifest: guestProcedure.input(saveManifestInputSchema).mutation(({ ctx, input }) =>
       editor.saveManifest(ctx.userId, input.projectId, {
         cardId: input.cardId,

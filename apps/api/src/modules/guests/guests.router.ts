@@ -2,6 +2,7 @@ import {
   deleteGuestInputSchema,
   guestsListInputSchema,
   importGuestsInputSchema,
+  setGuestColumnsInputSchema,
   upsertGuestInputSchema,
 } from "@nimantran/contracts";
 import { guestProcedure, router } from "../../trpc/trpc";
@@ -13,9 +14,14 @@ export function createGuestsRouter(guests: GuestsService) {
     list: guestProcedure
       .input(guestsListInputSchema)
       .query(({ ctx, input }) => guests.list(ctx.userId, input.projectId)),
+    setColumns: guestProcedure
+      .input(setGuestColumnsInputSchema)
+      .mutation(({ ctx, input }) => guests.setColumns(ctx.userId, input.projectId, input.columns)),
     import: guestProcedure
       .input(importGuestsInputSchema)
-      .mutation(({ ctx, input }) => guests.import(ctx.userId, input.projectId, input.guests)),
+      .mutation(({ ctx, input }) =>
+        guests.import(ctx.userId, input.projectId, input.columns, input.guests),
+      ),
     upsert: guestProcedure
       .input(upsertGuestInputSchema)
       .mutation(({ ctx, input }) => guests.upsert(ctx.userId, input.projectId, input.guest)),

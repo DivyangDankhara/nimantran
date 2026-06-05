@@ -25,7 +25,7 @@ export class BatchesService {
 
   async enqueue(userId: string, projectId: string): Promise<BatchDto> {
     await this.projects.byId(userId, projectId); // ownership
-    const guests = await this.guests.list(userId, projectId);
+    const { guests } = await this.guests.list(userId, projectId);
     if (guests.length === 0) {
       throw new ValidationError("Add at least one guest before generating.");
     }
