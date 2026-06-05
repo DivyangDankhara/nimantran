@@ -1,9 +1,10 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
-import { useTRPC } from "@/lib/trpc";
+import { useEditorLoad } from "@/lib/data/hooks";
+import { dataKeys } from "@/lib/data/project-data";
 import { TemplateUploader } from "./template-uploader";
 
 // Konva touches the DOM/canvas — load the editor client-side only (no SSR).
@@ -14,13 +15,12 @@ const MultiCardEditor = dynamic(
 
 /** Editor entry: loads the template's pages; shows the uploader or the page-tabbed canvas editor. */
 export function EditorClient({ projectId }: { projectId: string }) {
-  const trpc = useTRPC();
   const queryClient = useQueryClient();
-  const load = useQuery(trpc.editor.load.queryOptions({ projectId }));
+  const load = useEditorLoad(projectId);
   const [replacing, setReplacing] = useState(false);
 
   const invalidate = () =>
-    queryClient.invalidateQueries({ queryKey: trpc.editor.load.queryKey({ projectId }) });
+    queryClient.invalidateQueries({ queryKey: dataKeys.editorLoad(projectId) });
 
   if (load.isPending) return <p className="text-stone-500">Loading editor…</p>;
   if (load.error) return <p className="text-red-600">{load.error.message}</p>;

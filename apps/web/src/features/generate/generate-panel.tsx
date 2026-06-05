@@ -3,6 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { BatchDto } from "@nimantran/contracts";
+import { useGuestsList } from "@/lib/data/hooks";
+import { useProjectData } from "@/lib/data/project-data";
 import { useTRPC } from "@/lib/trpc";
 
 const STATUS_LABEL: Record<BatchDto["status"], string> = {
@@ -16,13 +18,39 @@ function isActive(status: BatchDto["status"]): boolean {
   return status === "pending" || status === "running";
 }
 
-/** Enqueue a batch render and watch its progress; download the ZIP when it's ready (Phase 3). */
+/** Generate the print-ready PDFs. Guests work locally and must sign in (rendering is server-side). */
 export function GeneratePanel({ projectId }: { projectId: string }) {
+  const data = useProjectData();
+  const guests = useGuestsList(projectId);
+  const guestCount = guests.data?.guests.length ?? 0;
+
+  if (data.mode === "local") return <GuestGenerateNotice guestCount={guestCount} />;
+  return <RemoteGenerate projectId={projectId} guestCount={guestCount} />;
+}
+
+function GuestGenerateNotice({ guestCount }: { guestCount: number }) {
+  return (
+    <div className="space-y-3 rounded-xl border border-cream-300 bg-cream-50 p-5">
+      <p className="font-medium text-maroon-900">Generate print-ready PDFs</p>
+      <p className="text-sm text-stone-600">
+        You&apos;re working locally, so your design and {guestCount} guest
+        {guestCount === 1 ? "" : "s"} live only on this device. Rendering the print-ready CMYK PDFs
+        runs on the server — <strong>sign in</strong> to generate, and your work is saved to your
+        account first.
+      </p>
+      <p className="text-xs text-stone-400">
+        One-tap guest generation (no account) is coming soon.
+      </p>
+    </div>
+  );
+}
+
+/** Signed-in flow: enqueue a batch render and watch its progress; download the ZIP when ready. */
+function RemoteGenerate({ projectId, guestCount }: { projectId: string; guestCount: number }) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
 
-  const guests = useQuery(trpc.guests.list.queryOptions({ projectId }));
   const batches = useQuery(trpc.batches.list.queryOptions({ projectId }));
 
   const status = useQuery(
@@ -53,7 +81,6 @@ export function GeneratePanel({ projectId }: { projectId: string }) {
     }),
   );
 
-  const guestCount = guests.data?.guests.length ?? 0;
   const active = status.data ?? null;
   const history = (batches.data ?? []).filter((b) => b.id !== active?.id);
 

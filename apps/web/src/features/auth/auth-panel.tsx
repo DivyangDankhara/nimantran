@@ -12,7 +12,7 @@ function authErrorMessage(res: unknown): string | null {
   return null;
 }
 
-/** Minimal auth UI: continue as guest (anonymous), or email sign-up / sign-in (docs/engineering/03). */
+/** Minimal auth UI: email sign-up / sign-in. Not signing in = working locally (docs/engineering/03). */
 export function AuthPanel() {
   const { data: session, isPending } = useSession();
   const [email, setEmail] = useState("");
@@ -32,7 +32,7 @@ export function AuthPanel() {
 
   if (session?.user) {
     const u = session.user;
-    const label = u.isAnonymous ? "Guest (anonymous)" : (u.email ?? u.name);
+    const label = u.email ?? u.name;
     return (
       <div className="rounded border p-4">
         <p>
@@ -51,13 +51,7 @@ export function AuthPanel() {
 
   return (
     <div className="space-y-3 rounded border p-4">
-      <button
-        className="rounded bg-emerald-600 px-3 py-1 text-white disabled:opacity-50"
-        disabled={busy}
-        onClick={() => void run(() => signIn.anonymous())}
-      >
-        Continue as guest
-      </button>
+      <p className="text-sm text-stone-600">Sign in to save your work and generate PDFs.</p>
 
       <form
         className="space-y-2"

@@ -1,10 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { GuestDto } from "@nimantran/contracts";
-import { useTRPC } from "@/lib/trpc";
+import { useEditorLoad, useGuestsList } from "@/lib/data/hooks";
 
 const CardPreview = dynamic(() => import("./card-preview").then((m) => m.CardPreview), {
   ssr: false,
@@ -22,9 +21,8 @@ function guestLabel(g: GuestDto): string {
 
 /** Live single-guest preview — the manifest with a guest's values substituted (docs/engineering/03). */
 export function PreviewPanel({ projectId }: { projectId: string }) {
-  const trpc = useTRPC();
-  const editor = useQuery(trpc.editor.load.queryOptions({ projectId }));
-  const guests = useQuery(trpc.guests.list.queryOptions({ projectId }));
+  const editor = useEditorLoad(projectId);
+  const guests = useGuestsList(projectId);
   const [guestId, setGuestId] = useState<string | null>(null);
 
   if (editor.isPending || guests.isPending) return <p className="text-stone-500">Loading…</p>;

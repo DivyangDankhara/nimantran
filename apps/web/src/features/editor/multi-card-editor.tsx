@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CardEditor, type CardDto } from "./card-editor";
+import type { EditorCard } from "@/lib/data/project-data";
+import { CardEditor } from "./card-editor";
 
 /** Page tabs over a template's cards; edits one page at a time (each saves independently). */
 export function MultiCardEditor({
@@ -10,7 +11,7 @@ export function MultiCardEditor({
   onReplace,
 }: {
   projectId: string;
-  cards: CardDto[];
+  cards: EditorCard[];
   onReplace: () => void;
 }) {
   const [index, setIndex] = useState(0);
