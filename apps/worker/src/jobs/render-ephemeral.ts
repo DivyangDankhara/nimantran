@@ -62,7 +62,11 @@ export async function processRenderEphemeral(job: Job): Promise<void> {
   if (entries.length > 0) {
     const zipKey = `ephemeral/${payload.token}/invitations.zip`;
     await zipObjectsToMinio(entries, zipKey);
-    await redis.hset(progressKey, { status: "completed", zipKey });
+    await redis.hset(progressKey, {
+      status: "completed",
+      zipKey,
+      files: JSON.stringify(entries.map((e) => e.name)),
+    });
   } else {
     await redis.hset(progressKey, { status: "failed" });
   }

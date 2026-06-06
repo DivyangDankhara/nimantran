@@ -55,7 +55,16 @@ export class EphemeralService {
   async status(batchId: string): Promise<EphemeralBatchDto> {
     const data = await this.redis.hgetall(`ephemeral:${batchId}`);
     if (!data.status) throw new NotFoundError("Generation not found or expired.");
+
     const downloadUrl = data.zipKey ? await this.storage.presignedDownload(data.zipKey) : null;
+    const names: string[] = data.files ? (JSON.parse(data.files) as string[]) : [];
+    const files = await Promise.all(
+      names.map(async (name) => ({
+        name,
+        url: await this.storage.presignedDownload(`ephemeral/${data.token}/${name}`),
+      })),
+    );
+
     return {
       batchId,
       status: data.status as EphemeralBatchDto["status"],
@@ -63,6 +72,7 @@ export class EphemeralService {
       rendered: Number(data.rendered ?? "0"),
       failed: Number(data.failed ?? "0"),
       downloadUrl,
+      files,
     };
   }
 }

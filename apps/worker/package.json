@@ -14,7 +14,7 @@
     "@nimantran/contracts": "workspace:*",
     "@nimantran/db": "workspace:*",
     "@nimantran/manifest": "workspace:*",
-    "archiver": "8.0.0",
+    "archiver": "7.0.1",
     "bullmq": "5.78.0",
     "ioredis": "5.11.0",
     "minio": "8.0.7",

@@ -43,7 +43,10 @@ export const ephemeralBatchDtoSchema = z.object({
   total: z.number().int(),
   rendered: z.number().int(),
   failed: z.number().int(),
+  /** Presigned ZIP of all PDFs (when there's more than one). */
   downloadUrl: z.string().nullable(),
+  /** Per-guest PDFs with presigned download URLs (in render order). */
+  files: z.array(z.object({ name: z.string(), url: z.string() })),
 });
 export type EphemeralBatchDto = z.infer<typeof ephemeralBatchDtoSchema>;
 

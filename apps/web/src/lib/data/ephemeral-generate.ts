@@ -12,10 +12,18 @@ const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
  * background to a temp `ephemeral/{token}/` prefix, then enqueue the render. Returns the batch id
  * to poll. Nothing is persisted — the result ZIP is temporary and swept after a TTL.
  */
-export async function startEphemeralGenerate(): Promise<{ batchId: string; total: number }> {
+export async function startEphemeralGenerate(
+  onlyGuestId?: string,
+): Promise<{ batchId: string; total: number }> {
   const project = store.getProject();
   if (project.cards.length === 0) throw new Error("Add a template in the Design tab first.");
-  if (project.guests.length === 0) throw new Error("Add at least one guest first.");
+
+  const selectedGuests = onlyGuestId
+    ? project.guests.filter((g) => g.id === onlyGuestId)
+    : project.guests;
+  if (selectedGuests.length === 0) {
+    throw new Error(onlyGuestId ? "That guest was not found." : "Add at least one guest first.");
+  }
 
   const client = createAppClient(apiUrl);
   const token = crypto.randomUUID();
@@ -37,7 +45,7 @@ export async function startEphemeralGenerate(): Promise<{ batchId: string; total
     cards.push({ manifest: { ...card.manifest, backgroundKey: key } });
   }
 
-  const guests = project.guests.map((g) => ({ fieldValues: g.fieldValues, language: g.language }));
+  const guests = selectedGuests.map((g) => ({ fieldValues: g.fieldValues, language: g.language }));
   const { batchId } = await client.ephemeral.enqueue.mutate({ token, cards, guests });
   return { batchId, total: guests.length };
 }
