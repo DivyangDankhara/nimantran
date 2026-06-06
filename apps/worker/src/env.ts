@@ -11,7 +11,7 @@ const envSchema = z.object({
   MINIO_ACCESS_KEY: z.string().min(1).default("nimantran"),
   MINIO_SECRET_KEY: z.string().min(1).default("nimantran-secret"),
   MINIO_BUCKET: z.string().min(1).default("nimantran-local"),
-  RENDER_CONCURRENCY: z.coerce.number().int().positive().default(2),
+  RENDER_CONCURRENCY: z.coerce.number().int().positive().default(4),
 });
 
 export const env = envSchema.parse(process.env);

@@ -4,7 +4,22 @@ import { chromium, type Browser } from "playwright";
 let browserPromise: Promise<Browser> | null = null;
 
 function getBrowser(): Promise<Browser> {
-  browserPromise ??= chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  if (!browserPromise) {
+    browserPromise = chromium
+      .launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] })
+      .then((browser) => {
+        // If it crashes/disconnects, drop the cache so the next render relaunches.
+        browser.on("disconnected", () => {
+          browserPromise = null;
+        });
+        return browser;
+      })
+      .catch((err: unknown) => {
+        // Don't cache a failed launch — let the next job retry (e.g. after deps are installed).
+        browserPromise = null;
+        throw err;
+      });
+  }
   return browserPromise;
 }
 
@@ -17,8 +32,10 @@ export async function renderHtmlToPdf(
   const browser = await getBrowser();
   const page = await browser.newPage();
   try {
-    await page.setContent(html, { waitUntil: "networkidle" });
-    // Wait for webfonts so Indic glyphs are shaped before printing.
+    // Background is an inline data URI and fonts are system-installed, so there's no network to
+    // idle on — "load" is enough and avoids networkidle's ~500ms quiet-period wait per page.
+    await page.setContent(html, { waitUntil: "load" });
+    // Wait for fonts so Indic glyphs are shaped before printing.
     await page.evaluate("document.fonts ? document.fonts.ready : Promise.resolve()");
     const pdf = await page.pdf({
       width: `${widthMm}mm`,

@@ -1,6 +1,8 @@
 import { renderEphemeralJobSchema } from "@nimantran/contracts";
 import type { Job } from "bullmq";
 import { getObjectBuffer, putObject, redis } from "../clients";
+import { mapPool } from "../concurrency";
+import { env } from "../env";
 import { toCmyk } from "../render/cmyk";
 import { buildCardHtml } from "../render/html";
 import { mergePdfs, setPdfBoxes } from "../render/pdf-geometry";
@@ -14,41 +16,49 @@ function bufferToDataUri(buf: Buffer): string {
 
 /**
  * Guest (ephemeral) render — works entirely from the job payload + temp `ephemeral/{token}/` objects,
- * never the DB. Renders each guest's multi-page invitation, ZIPs them, and reports progress in Redis.
+ * never the DB. Each page's background is fetched once and shared across guests; guests render in
+ * parallel (bounded). Progress is reported in Redis.
  */
 export async function processRenderEphemeral(job: Job): Promise<void> {
   const payload = renderEphemeralJobSchema.parse(job.data);
   const progressKey = `ephemeral:${payload.batchId}`;
-  const entries: { key: string; name: string }[] = [];
 
-  for (let gi = 0; gi < payload.guests.length; gi++) {
-    const guest = payload.guests[gi]!;
+  // The background is identical for every guest — fetch + encode each page once, then reuse.
+  const cardAssets = await Promise.all(
+    payload.cards.map(async (card) => ({
+      manifest: card.manifest,
+      dataUri: bufferToDataUri(await getObjectBuffer(card.manifest.backgroundKey)),
+    })),
+  );
+
+  const rendered = await mapPool(payload.guests, env.RENDER_CONCURRENCY, async (guest, index) => {
     try {
       const pagePdfs: Buffer[] = [];
-      for (const card of payload.cards) {
-        const background = await getObjectBuffer(card.manifest.backgroundKey);
-        const html = buildCardHtml(card.manifest, guest.fieldValues, bufferToDataUri(background));
-        const fullW = card.manifest.size.width + card.manifest.bleedMm * 2;
-        const fullH = card.manifest.size.height + card.manifest.bleedMm * 2;
-        const rendered = await renderHtmlToPdf(html, fullW, fullH);
-        pagePdfs.push(await setPdfBoxes(rendered, card.manifest));
+      for (const { manifest, dataUri } of cardAssets) {
+        const html = buildCardHtml(manifest, guest.fieldValues, dataUri);
+        const fullW = manifest.size.width + manifest.bleedMm * 2;
+        const fullH = manifest.size.height + manifest.bleedMm * 2;
+        const page = await renderHtmlToPdf(html, fullW, fullH);
+        pagePdfs.push(await setPdfBoxes(page, manifest));
       }
       const pdf = await toCmyk(await mergePdfs(pagePdfs));
-      const name = `invitation-${String(gi + 1).padStart(3, "0")}.pdf`;
-      const pdfKey = `ephemeral/${payload.token}/${name}`;
-      await putObject(pdfKey, pdf, "application/pdf");
-      entries.push({ key: pdfKey, name });
+      const name = `invitation-${String(index + 1).padStart(3, "0")}.pdf`;
+      const key = `ephemeral/${payload.token}/${name}`;
+      await putObject(key, pdf, "application/pdf");
       await redis.hincrby(progressKey, "rendered", 1);
+      return { key, name };
     } catch (e) {
       await redis.hincrby(progressKey, "failed", 1);
       console.error(
-        `[render-ephemeral] ${payload.batchId} guest ${String(gi + 1)} failed: ${
+        `[render-ephemeral] ${payload.batchId} guest ${String(index + 1)} failed: ${
           e instanceof Error ? e.message : String(e)
         }`,
       );
+      return null;
     }
-  }
+  });
 
+  const entries = rendered.filter((e): e is { key: string; name: string } => e !== null);
   if (entries.length > 0) {
     const zipKey = `ephemeral/${payload.token}/invitations.zip`;
     await zipObjectsToMinio(entries, zipKey);

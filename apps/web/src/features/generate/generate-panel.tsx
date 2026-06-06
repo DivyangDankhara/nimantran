@@ -19,6 +19,10 @@ function isActive(status: BatchDto["status"]): boolean {
   return status === "pending" || status === "running";
 }
 
+const EPHEMERAL_KEY = "nimantran.ephemeralBatchId";
+const readStored = (key: string): string | null =>
+  typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
+
 /** Generate the print-ready PDFs. Guests work locally and must sign in (rendering is server-side). */
 export function GeneratePanel({ projectId }: { projectId: string }) {
   const data = useProjectData();
@@ -34,11 +38,18 @@ function GuestGenerate({ guestCount }: { guestCount: number }) {
   const [batchId, setBatchId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Re-attach to an in-flight generation after a tab switch / reload (the worker keeps going).
+  useEffect(() => {
+    const saved = readStored(EPHEMERAL_KEY);
+    if (saved) setBatchId(saved);
+  }, []);
+
   const start = useMutation({
     mutationFn: () => startEphemeralGenerate(),
     onSuccess: (r) => {
       setError(null);
       setBatchId(r.batchId);
+      localStorage.setItem(EPHEMERAL_KEY, r.batchId);
     },
     onError: (e) => setError(e instanceof Error ? e.message : "Could not start generation."),
   });
@@ -48,7 +59,16 @@ function GuestGenerate({ guestCount }: { guestCount: number }) {
     queryFn: () => fetchEphemeralStatus(batchId ?? ""),
     enabled: batchId !== null,
     refetchInterval: (q) => (q.state.data?.status === "running" ? 1500 : false),
+    retry: false,
   });
+
+  // A stored batch that has expired/vanished → drop it so the panel resets cleanly.
+  useEffect(() => {
+    if (batchId && status.isError) {
+      localStorage.removeItem(EPHEMERAL_KEY);
+      setBatchId(null);
+    }
+  }, [batchId, status.isError]);
 
   const s = status.data ?? null;
   const pct = s && s.total > 0 ? Math.round(((s.rendered + s.failed) / s.total) * 100) : 0;
@@ -118,6 +138,13 @@ function RemoteGenerate({ projectId, guestCount }: { projectId: string; guestCou
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
+  const activeKey = `nimantran.activeBatch.${projectId}`;
+
+  // Keep watching the running batch across tab switches / reloads.
+  useEffect(() => {
+    const saved = readStored(activeKey);
+    if (saved) setActiveBatchId(saved);
+  }, [activeKey]);
 
   const batches = useQuery(trpc.batches.list.queryOptions({ projectId }));
 
@@ -144,6 +171,7 @@ function RemoteGenerate({ projectId, guestCount }: { projectId: string; guestCou
     trpc.batches.enqueue.mutationOptions({
       onSuccess: (batch) => {
         setActiveBatchId(batch.id);
+        localStorage.setItem(activeKey, batch.id);
         void queryClient.invalidateQueries({ queryKey: trpc.batches.list.queryKey({ projectId }) });
       },
     }),
