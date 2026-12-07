@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    name: Lint, typecheck and format
+    name: Lint, typecheck, tests and format
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -29,5 +29,7 @@ jobs:
         run: pnpm lint
       - name: Typecheck
         run: pnpm typecheck
+      - name: Unit tests
+        run: pnpm test
       - name: Format check
         run: pnpm format:check
