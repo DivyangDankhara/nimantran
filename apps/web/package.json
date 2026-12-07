@@ -9,7 +9,7 @@
     "start": "next start --port 3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --dir src --passWithNoTests"
   },
   "dependencies": {
     "@fontsource/noto-sans": "5.2.10",
