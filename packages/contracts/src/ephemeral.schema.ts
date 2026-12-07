@@ -26,7 +26,8 @@ export const ephemeralUploadInputSchema = z
 /** Client → API: render these cards for these guests (backgrounds already uploaded under the token). */
 export const enqueueEphemeralInputSchema = z
   .object({
-    token: z.string().min(8).max(100),
+    /** Client-generated (a UUID in the web app); it becomes part of storage keys, so no `/` or `.`. */
+    token: z.string().regex(/^[A-Za-z0-9_-]{8,100}$/, "expected 8-100 letters, digits, - or _"),
     cards: z.array(ephemeralCardSchema).min(1).max(50),
     guests: z.array(ephemeralGuestSchema).min(1).max(500),
   })

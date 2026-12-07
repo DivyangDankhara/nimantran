@@ -34,6 +34,15 @@ export class EphemeralService {
   }
 
   async enqueue(input: EnqueueEphemeralInput): Promise<{ batchId: string }> {
+    // The worker loads each background straight from storage, so only accept objects this guest
+    // uploaded for this generation (under `ephemeral/{token}/`), never another key in the bucket.
+    const prefix = `ephemeral/${input.token}/`;
+    for (const { manifest } of input.cards) {
+      if (!manifest.backgroundKey.startsWith(prefix) || manifest.backgroundKey.includes("..")) {
+        throw new ValidationError("Card backgrounds must be uploaded for this generation.");
+      }
+    }
+
     const batchId = randomUUID();
     const redisKey = `ephemeral:${batchId}`;
     await this.redis.hset(redisKey, {
