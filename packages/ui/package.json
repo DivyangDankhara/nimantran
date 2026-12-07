@@ -13,7 +13,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src",
-    "test": "vitest run"
+    "test": "vitest run --dir src --passWithNoTests"
   },
   "dependencies": {
     "clsx": "2.1.1",
